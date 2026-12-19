@@ -6,6 +6,16 @@ import { collectWatchable } from "./watchable-collection.mjs";
 import { subBackupLibrary, subBackupServers } from "./sub-backup.mjs";
 import { readerImage } from "./reading-sources.mjs";
 import { deliverDub } from "./dub-delivery.mjs";
+import {
+  resolveExtraServers,
+  fallbackEpisodeLibrary,
+} from "./extra-servers.mjs";
+import { animeSaltLibrary, animeSaltServers } from "./animesalt.mjs";
+import {
+  deliverRavok,
+  extractRavokHash,
+  resolveRavokHls,
+} from "./ravok.mjs";
 import { pipeline } from "node:stream/promises";
 import { Readable } from "node:stream";
 import {
@@ -80,20 +90,31 @@ export async function mediaLibrary(id) {
     configured: true,
   };
 }
-export async function availableMedia(id, anime) {
-  const [base, hindi, english, backup] = await Promise.allSettled([
+export async function availableMedia(
+  id,
+  anime,
+  { includeExtras = false } = {},
+) {
+  const [base, hindi, english, backup, salt] = await Promise.allSettled([
     baseMedia(id, anime),
     hindiLibrary(id, anime),
     englishLibrary(id, anime),
     subBackupLibrary(id),
+    animeSaltLibrary(id, anime),
   ]);
   if (
     base.status === "rejected" &&
     !(hindi.status === "fulfilled" && hindi.value.episodes.length) &&
     !(english.status === "fulfilled" && english.value.episodes.length) &&
-    !(backup.status === "fulfilled" && backup.value.episodes.length)
-  )
+    !(backup.status === "fulfilled" && backup.value.episodes.length) &&
+    !(salt.status === "fulfilled" && salt.value.episodes.length)
+  ) {
+    if (includeExtras && process.env.STREAMING_PROVIDER !== "none") {
+      const fallback = await fallbackEpisodeLibrary(id, anime);
+      if (fallback.episodes.length) return fallback;
+    }
     throw base.reason;
+  }
   let media = base.status === "fulfilled" ? base.value : { episodes: [] };
   if (backup.status === "fulfilled" && backup.value.episodes.length)
     media = {
@@ -101,6 +122,13 @@ export async function availableMedia(id, anime) {
       ...mergeAudioLibraries(backup.value, media),
       provider: "SoraiX sources",
     };
+  if (salt.status === "fulfilled" && salt.value.episodes.length) {
+    media = {
+      ...media,
+      ...mergeAudioLibraries(salt.value, media),
+      provider: "SoraiX sources",
+    };
+  }
   if (english.status === "fulfilled" && english.value.episodes.length) {
     media = {
       ...media,
@@ -109,10 +137,32 @@ export async function availableMedia(id, anime) {
     };
   }
   if (hindi.status === "fulfilled" && hindi.value.episodes.length) {
-    return {
+    media = {
       ...media,
       ...mergeAudioLibraries(hindi.value, media),
       provider: "SoraiX sources",
+    };
+  }
+  if (!media.episodes?.length && process.env.STREAMING_PROVIDER !== "none") {
+    const fallback = await fallbackEpisodeLibrary(id, anime);
+    if (fallback.episodes.length) media = fallback;
+  }
+  if (
+    includeExtras &&
+    process.env.STREAMING_PROVIDER !== "none" &&
+    /^(?:al)?[1-9]\d*$/.test(String(id)) &&
+    media.episodes?.length
+  ) {
+    const extraLangs =
+      process.env.HINDI_PROVIDER === "none" ? ["dub"] : ["dub", "hi"];
+    media = {
+      ...media,
+      episodes: media.episodes.map((e) => ({
+        ...e,
+        availableLanguages: [
+          ...new Set([...(e.availableLanguages || []), ...extraLangs]),
+        ],
+      })),
     };
   }
   return media;
@@ -153,7 +203,12 @@ export function mergeAudioLibraries(remote, local) {
     episodes: [...entries.values()].sort((a, b) => a.number - b.number),
   };
 }
-export async function resolveMedia(id, number, language) {
+export async function resolveMedia(
+  id,
+  number,
+  language,
+  { includeExtras = false, anilistId = null } = {},
+) {
   if (!["sub", "dub", "hi", "raw"].includes(language))
     throw new ApiError("Invalid audio selection.", 400);
   if (!Number.isFinite(number) || number <= 0)
@@ -176,43 +231,123 @@ export async function resolveMedia(id, number, language) {
         ),
       },
     };
-  if (language === "hi") return resolveHindi(id, number);
-  if (language === "sub" || language === "dub") {
-    const [primary, backups] = await Promise.allSettled([
-      language === "dub"
-        ? resolveHindi(id, number, "dub")
-        : resolveEpisode(id, number, "sub"),
-      subBackupServers(id, number, language),
+  const dedupe = (list) => {
+    const unique = [
+      ...new Map(list.filter((s) => s?.url).map((s) => [s.url, s])).values(),
+    ];
+    // Keep dedicated single-language servers ahead of multi-audio fallbacks.
+    return unique.sort((a, b) => {
+      const aMulti = /multi-audio/i.test(a.name || "") ? 1 : 0;
+      const bMulti = /multi-audio/i.test(b.name || "") ? 1 : 0;
+      return aMulti - bMulti;
+    });
+  };
+  if (language === "hi") {
+    if (!includeExtras) return resolveHindi(id, number);
+    const [primary, salt, extras] = await Promise.allSettled([
+      resolveHindi(id, number),
+      animeSaltServers(id, number, "hi"),
+      resolveExtraServers(id, number, "hi", anilistId),
     ]);
-    const servers = backups.status === "fulfilled" ? backups.value : [];
-    if (primary.status === "fulfilled")
+    const saltList = salt.status === "fulfilled" ? salt.value : [];
+    const extraList = extras.status === "fulfilled" ? extras.value : [];
+    if (primary.status === "fulfilled") {
       return {
         ...primary.value,
         media: {
           ...primary.value.media,
-          servers: [
-            ...new Map(
-              [...(primary.value.media.servers || []), ...servers].map((s) => [
-                s.url,
-                s,
-              ]),
-            ).values(),
-          ],
+          servers: dedupe([
+            ...(primary.value.media.servers || []),
+            ...saltList,
+            ...extraList,
+          ]),
         },
       };
-    if (servers.length)
+    }
+    const merged = dedupe([...saltList, ...extraList]);
+    if (merged.length) {
+      const ravokHash = extractRavokHash(merged);
+      const nativeSource = ravokHash
+        ? await resolveRavokHls(ravokHash, "hi")
+        : null;
       return {
         episode: number,
-        provider: "Ani.pm",
+        provider: nativeSource
+          ? "SoraiX Native Hindi HLS"
+          : saltList.length
+            ? "AnimeSalt"
+            : "VidNest Hindi",
+        resolvedAt: new Date().toISOString(),
+        media: {
+          provider: "direct",
+          audio: "hi",
+          sources: nativeSource ? [nativeSource] : [],
+          captions: [],
+          servers: merged,
+        },
+      };
+    }
+    throw primary.reason;
+  }
+  if (language === "sub" || language === "dub") {
+    const [primary, backups, salt, extras] = await Promise.allSettled([
+      language === "dub"
+        ? resolveHindi(id, number, "dub")
+        : resolveEpisode(id, number, "sub"),
+      subBackupServers(id, number, language),
+      includeExtras
+        ? animeSaltServers(id, number, language)
+        : Promise.resolve([]),
+      includeExtras
+        ? resolveExtraServers(id, number, language, anilistId)
+        : Promise.resolve([]),
+    ]);
+    const extraList = extras.status === "fulfilled" ? extras.value : [];
+    const saltList = salt.status === "fulfilled" ? salt.value : [];
+    const backupList = backups.status === "fulfilled" ? backups.value : [];
+    const ordered =
+      language === "dub"
+        ? [...saltList, ...extraList, ...backupList]
+        : [...backupList, ...saltList, ...extraList];
+    if (primary.status === "fulfilled") {
+      const merged = dedupe([
+        ...(primary.value.media.servers || []),
+        ...ordered,
+      ]);
+      return {
+        ...primary.value,
+        media: {
+          ...primary.value.media,
+          servers: merged,
+        },
+      };
+    }
+    const merged = dedupe(ordered);
+    if (merged.length) {
+      const ravokHash =
+        includeExtras && language === "dub" ? extractRavokHash(merged) : null;
+      const nativeSource = ravokHash
+        ? await resolveRavokHls(ravokHash, "dub")
+        : null;
+      return {
+        episode: number,
+        provider: nativeSource
+          ? "SoraiX Native English HLS"
+          : saltList.length
+            ? "AnimeSalt"
+            : extraList.length
+              ? "SoraiX multi-server"
+              : "Ani.pm",
         resolvedAt: new Date().toISOString(),
         media: {
           provider: "direct",
           audio: language,
-          sources: [],
+          sources: nativeSource ? [nativeSource] : [],
           captions: [],
-          servers,
+          servers: merged,
         },
       };
+    }
     throw primary.reason;
   }
   return resolveEpisode(id, number, language);
@@ -245,7 +380,7 @@ export async function apiHandler(req, res, next) {
     if (url.pathname === "/api/artwork") {
       const body = await optimizedArtwork(url.searchParams.get("url"), Number(url.searchParams.get("width")));
       res.setHeader("Content-Type", "image/webp");
-      res.setHeader("Cache-Control", "public, max-age=86400, s-maxage=604800");
+      res.setHeader("Cache-Control", "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400");
       res.end(body);
       return true;
     }
@@ -293,6 +428,23 @@ export async function apiHandler(req, res, next) {
       res.end(media.data);
       return true;
     }
+    if (url.pathname === "/api/ravok-media") {
+      const media = await deliverRavok(
+        url.searchParams.get("token"),
+        url.searchParams.get("audio"),
+      );
+      res.setHeader("Content-Type", media.type);
+      if (media.stream) {
+        try {
+          await pipeline(Readable.from(media.stream), res);
+        } catch {
+          if (!res.destroyed) res.destroy();
+        }
+        return true;
+      }
+      res.end(media.data);
+      return true;
+    }
     if (
       /^\/api\/reader-image\/(?:wc_[A-Z0-9]{26}|at_[A-Za-z0-9-]{1,80}_[A-Za-z0-9-]{1,80})\/\d+$/.test(
         url.pathname,
@@ -328,10 +480,9 @@ export async function apiHandler(req, res, next) {
       const catalog = await browse(filters);
       const { items, failures, partial } = await collectWatchable(catalog.items,
           async (a) => {
-            const library =
-              url.searchParams.get("audio") === "hi"
-                ? await hindiLibrary(a.id, a)
-                : await availableMedia(a.id, a);
+            const library = await availableMedia(a.id, a, {
+              includeExtras: true,
+            });
             const audio = url.searchParams.get("audio");
             const episodes = ["sub", "dub", "hi"].includes(audio)
               ? library.episodes.filter((e) =>
@@ -367,7 +518,10 @@ export async function apiHandler(req, res, next) {
       };
     } else if (url.pathname === "/api/catalog")
       value = await browse(url.searchParams);
-    else if (url.pathname === "/api/genres") value = { genres };
+    else if (url.pathname === "/api/genres") {
+      res.setHeader("Cache-Control", "public, max-age=300, s-maxage=3600");
+      value = { genres };
+    }
     else if (url.pathname === "/api/schedule")
       value = await schedule(url.searchParams);
     else if (url.pathname === "/api/random") {
@@ -382,13 +536,19 @@ export async function apiHandler(req, res, next) {
     } else if (/^\/api\/anime\/[^/]+$/.test(url.pathname))
       value = await detail(decodeURIComponent(url.pathname.split("/").at(-1)));
     else if (/^\/api\/media\/(?:al)?\d+$/.test(url.pathname))
-      value = await availableMedia(url.pathname.split("/").at(-1));
+      value = await availableMedia(url.pathname.split("/").at(-1), undefined, {
+        includeExtras: true,
+      });
     else if (/^\/api\/stream\/(?:al)?\d+\/\d+(?:\.\d+)?$/.test(url.pathname)) {
       const parts = url.pathname.split("/");
       value = await resolveMedia(
         parts[3],
         Number(parts[4]),
         url.searchParams.get("language") || "sub",
+        {
+          includeExtras: true,
+          anilistId: url.searchParams.get("anilistId") || null,
+        },
       );
     } else throw new ApiError("API route not found.", 404);
     if (url.pathname === "/api/watchable" && !value.partial)

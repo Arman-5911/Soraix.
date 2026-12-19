@@ -3,4 +3,4 @@ Allow: /
 Disallow: /watch/
 Disallow: /history
 Disallow: /watchlist
-Sitemap: https://soraix.vercel.app/sitemap.xml
+Sitemap: https://your-soraix-domain.example/sitemap.xml

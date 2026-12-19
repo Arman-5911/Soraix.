@@ -174,7 +174,7 @@ export default function HostedPlayer({
       clearLoadTimer();
       loadTimer = setTimeout(() => {
         if (!disposed && !v.ended) setError(true);
-      }, 20000);
+      }, 10000);
     };
     const buffering = () => {
       if (!v.paused) waitForMedia();

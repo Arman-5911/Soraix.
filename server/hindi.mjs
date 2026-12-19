@@ -6,6 +6,7 @@ import {
   discoverHindi,
   discoverEnglish,
   readHindi as read,
+  readHindiCached,
 } from "./hindi-discovery.mjs";
 export const hindiLibrary = discoverHindi;
 export const englishLibrary = discoverEnglish;
@@ -33,6 +34,7 @@ export function extractDubServers(html, language = "hi", englishOnly = false) {
     "player.abyssplayer.com",
     "play.abyssplayer.com",
     "vidmoly.org",
+    "ravok.buzz",
   ]);
   $("[data-embed-id]").each((_, el) => {
     const node = $(el);
@@ -81,11 +83,9 @@ export async function resolveHindi(id, number, language = "hi") {
     : hindiLibrary(id));
   if (!library.episodes.some((e) => e.number === number))
     throw new ApiError(`${track === "en" ? "English" : "Hindi"} dub is not available for this episode.`, 404);
-  const page = await read(
-    library.episodes.find((e) => e.number === number).hindiPage,
-  );
-  const embed = extractVidmoly(page);
   const entry = library.episodes.find((e) => e.number === number);
+  const page = await readHindiCached(entry.hindiPage);
+  const embed = extractVidmoly(page);
   const servers = extractDubServers(
     page,
     language,

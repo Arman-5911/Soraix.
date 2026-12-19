@@ -6,6 +6,28 @@ import HostedPlayer from "./HostedPlayer";
 import EpisodeControls from "./EpisodeControls";
 import { togglePlayerFullscreen } from "./playerFullscreen";
 
+const EXTERNAL_PLAYER_ORIGINS = new Set([
+  "https://filesforever.link",
+  "https://desidubanime.p2pplay.pro",
+  "https://player.abyssplayer.com",
+  "https://play.abyssplayer.com",
+  "https://abyssplayer.com",
+  "https://vidmoly.org",
+  "https://ani.pm",
+  "https://megaplay.buzz",
+  "https://vidlink.pro",
+  "https://vidnest.fun",
+  "https://ravok.buzz",
+]);
+
+const getOrigin = (value) => {
+  try {
+    return new URL(value).origin;
+  } catch {
+    return "";
+  }
+};
+
 const audioLabel = (value) =>
   value === "hi"
     ? "Hindi DUB"
@@ -42,34 +64,24 @@ export default function DirectEpisode({
   const serverKey = `${anime.id}-${episode.number}-${language}`;
   const embedded =
     selectedServer?.key === serverKey ? selectedServer.url : null;
-  const supportsAdMode =
-    embedded &&
-    (() => {
-      try {
-        return [
-          "https://filesforever.link",
-          "https://desidubanime.p2pplay.pro",
-          "https://ani.pm",
-        ].includes(new URL(embedded).origin);
-      } catch {
-        return false;
-      }
-    })();
+  const embeddedOrigin = embedded ? getOrigin(embedded) : "";
+  const supportsAdMode = !!embedded && EXTERNAL_PLAYER_ORIGINS.has(embeddedOrigin);
   const controller = useRef(null),
     switching = useRef(null);
+  const streamQuery = new URLSearchParams({ language });
+  if (anime.anilistId) streamQuery.set("anilistId", String(anime.anilistId));
   const live = useResource(
     available
-      ? `/stream/${anime.id}/${episode.number}?language=${language}`
+      ? `/stream/${anime.id}/${episode.number}?${streamQuery.toString()}`
       : null,
     { refreshOnFocus: false },
   );
   const fallback = useCallback(
     (advance = false) => {
       const server = live.data?.media?.servers?.find(
-        (s) =>
-          language !== "sub" || !subTried.current.has(`${serverKey}:${s.url}`),
+        (s) => !subTried.current.has(`${serverKey}:${s.url}`),
       );
-      if (language === "sub" && advance && !server) {
+      if (advance && !server) {
         setBackupsExhausted(true);
         return;
       }
@@ -77,12 +89,11 @@ export default function DirectEpisode({
         !["sub", "hi", "dub"].includes(language) ||
         !server ||
         (embedded && !advance) ||
-        fallbackUsed.current.has(serverKey)
+        (language !== "sub" && !advance && fallbackUsed.current.has(serverKey))
       )
         return;
-      if (language === "sub")
-        subTried.current.add(`${serverKey}:${server.url}`);
-      else fallbackUsed.current.add(serverKey);
+      subTried.current.add(`${serverKey}:${server.url}`);
+      if (language !== "sub") fallbackUsed.current.add(serverKey);
       switching.current = controller.current?.snapshot() || switching.current;
       setBackupsExhausted(false);
       setServer({ key: serverKey, url: server.url });
@@ -102,16 +113,17 @@ export default function DirectEpisode({
   const selectServer = (url) => {
     setBackupsExhausted(false);
     fallbackUsed.current.add(serverKey);
+    if (url !== "native") subTried.current.add(`${serverKey}:${url}`);
     setFallbackNotice(null);
     setServer(url === "native" ? null : { key: serverKey, url });
   };
   useEffect(() => {
-    if (!embedded || new URL(embedded).origin !== "https://ani.pm") return;
+    if (!embedded || embeddedOrigin !== "https://ani.pm") return;
     let resumed = false;
     const timer =
       readyServer.current === embedded
         ? null
-        : window.setTimeout(() => fallback(true), 25000);
+        : window.setTimeout(() => fallback(true), 15000);
     const receive = (event) => {
       if (
         event.origin !== "https://ani.pm" ||
@@ -173,6 +185,7 @@ export default function DirectEpisode({
     };
   }, [
     embedded,
+    embeddedOrigin,
     fallback,
     anime.id,
     episode.number,
@@ -242,11 +255,11 @@ export default function DirectEpisode({
               ))}
             </select>
           </label>
-          {!live.data.media.servers?.length && (
-            <small role="status">
-              Only the native source is currently available for this episode.
-            </small>
-          )}
+          <small role="status">
+            {live.data.media.servers?.length
+              ? `${audioLabel(language)} · ${live.data.media.servers.length} server${live.data.media.servers.length === 1 ? "" : "s"} available`
+              : "Only the native source is currently available for this episode."}
+          </small>
         </div>
       )}
       {fallbackNotice?.key === serverKey && embedded && (
@@ -282,13 +295,14 @@ export default function DirectEpisode({
           )}
           <iframe
             ref={frame}
-            key={`${embedded}-${!!supportsAdMode && allowExternalAds}`}
+            key={`${embedded}-${allowExternalAds}`}
             title={
               language === "sub" ? "SUB episode player" : "Dub episode player"
             }
             src={embedded}
+            loading="eager"
             onLoad={() => {
-              if (new URL(embedded).origin !== "https://ani.pm") return;
+              if (embeddedOrigin !== "https://ani.pm") return;
               const send = (cmd, args = {}) =>
                 frame.current?.contentWindow?.postMessage(
                   { ns: "anipm.player", v: 1, cmd, args },
@@ -298,16 +312,17 @@ export default function DirectEpisode({
               if (switching.current?.position > 0)
                 send("seek", { time: switching.current.position });
             }}
-            allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
+            allow="autoplay; fullscreen; picture-in-picture; encrypted-media; accelerometer; gyroscope"
             allowFullScreen
+            referrerPolicy="origin"
             sandbox={
-              supportsAdMode && allowExternalAds
+              allowExternalAds
                 ? undefined
                 : "allow-scripts allow-same-origin allow-forms allow-presentation"
             }
             style={{ width: "100%", aspectRatio: "16 / 9", border: 0 }}
           />
-          {language === "sub" && (
+          {live.data.media.servers.length > 1 && (
             <button
               className="button secondary small"
               onClick={() => {
@@ -323,22 +338,23 @@ export default function DirectEpisode({
                 )
               }
             >
-              Try next SUB server
+              {language === "sub" ? "Try next SUB server" : "Try next server"}
             </button>
           )}
-          {backupsExhausted && language === "sub" && (
+          {backupsExhausted && (
             <p className="stream-credit" role="status">
-              Available SUB backups could not load. Try again later or choose a
-              server manually.
+              {language === "sub"
+                ? "Available SUB backups could not load. Try again later or choose a server manually."
+                : "Available backup servers could not load. Try again later or choose a server manually."}
             </p>
           )}
           <p className="stream-credit">
-            {language === "dub" &&
-              "For multi-audio servers, select English in the external player's audio menu. "}
+            {(language === "dub" || language === "hi") &&
+              "For multi-audio servers, select your audio track in the external player's audio menu. "}
             {supportsAdMode && allowExternalAds
-              ? "Ads and pop-ups from this external player are allowed. If its AdBlock message remains, allow ads for the player in your browser or extension and reload it."
+              ? "Ads and pop-ups from this external player are allowed so the player runs without sandbox restrictions. If its AdBlock message remains, allow ads for the player in your browser or extension and reload it."
               : "This external player may require ads or reject sandbox protection."}{" "}
-            {new URL(embedded).origin === "https://ani.pm"
+            {embeddedOrigin === "https://ani.pm"
               ? " Ani.pm supports progress saving and auto-next on SoraiX. External provider advertising may change."
               : " External playback progress is not saved by SoraiX."}
             {["sub", "dub"].includes(language) &&

@@ -39,7 +39,7 @@ export function Logo() {
   return <Brand mode={mode} />;
 }
 
-export function Poster({ a, ...props }) {
+export const Poster = React.memo(function Poster({ a, ...props }) {
   const [loaded, setLoaded] = useState(false);
   return (
     <img
@@ -66,7 +66,7 @@ export function Poster({ a, ...props }) {
       {...props}
     />
   );
-}
+});
 export function Badges({ a }) {
   return (
     <span className="badges">
@@ -77,7 +77,7 @@ export function Badges({ a }) {
     </span>
   );
 }
-export function AnimeCard({ a, rank }) {
+export const AnimeCard = React.memo(function AnimeCard({ a, rank }) {
   const { title, watchlist, toggleWatchlist } = useApp();
   return (
     <article className={"anime-card " + (rank ? "ranked" : "")}>
@@ -135,7 +135,7 @@ export function AnimeCard({ a, rank }) {
       </div>
     </article>
   );
-}
+});
 export function Section({ name, subtitle, items, to, ranked = false, defer = false }) {
   const ref = useRef(null);
   const drag = useRef(null);

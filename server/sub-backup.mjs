@@ -87,13 +87,17 @@ export async function subBackupLibrary(id) {
   if (!/^(?:al)?[1-9]\d*$/.test(key))
     throw new ApiError("Invalid anime identifier.", 400);
   const cached = cache.get(key);
-  if (cached && cached.until > Date.now()) return cached.value;
+  if (cached && cached.until > Date.now()) {
+    cache.delete(key);
+    cache.set(key, cached);
+    return cached.value;
+  }
   if (pending.has(key)) return pending.get(key);
   const task = (async () => {
     const providerId = key.startsWith("al") ? key.slice(2) : `mal-${key}`;
     const response = await fetch(
       `${ORIGIN}/api/partner/v1/series/${providerId}`,
-      { signal: AbortSignal.timeout(10000), redirect: "error" },
+      { signal: AbortSignal.timeout(7500), redirect: "error" },
     );
     if (response.status === 404) return { episodes: [] };
     if (!response.ok)

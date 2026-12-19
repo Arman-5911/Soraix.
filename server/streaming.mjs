@@ -7,7 +7,8 @@ import { ApiError, detail, safeUrl } from "./anilist.mjs";
 const API = "https://api.animeparadise.moe";
 const CDN = "https://stream.animeparadise.moe";
 const cache = new Map(),
-  pending = new Map();
+  pending = new Map(),
+  episodePending = new Map();
 const nameKey = (value) =>
   String(value || "")
     .normalize("NFKD")
@@ -41,7 +42,7 @@ async function providerJson(path) {
   let response;
   try {
     response = await fetch(API + path, {
-      signal: AbortSignal.timeout(12000),
+      signal: AbortSignal.timeout(8000),
       headers: { Accept: "application/json" },
     });
   } catch {
@@ -112,7 +113,11 @@ export async function directLibrary(id, knownAnime) {
       503,
     );
   const old = cache.get(String(id));
-  if (old && Date.now() < old.expires) return old.value;
+  if (old && Date.now() < old.expires) {
+    cache.delete(String(id));
+    cache.set(String(id), old);
+    return old.value;
+  }
   if (pending.has(String(id))) return pending.get(String(id));
   const job = (async () => {
     const anime = knownAnime || (await detail(id)).anime;
@@ -215,22 +220,28 @@ export async function resolveEpisode(id, number, language) {
     throw new ApiError("Invalid episode number.", 400);
   if (!["sub", "dub", "raw"].includes(language))
     throw new ApiError("Invalid audio selection.", 400);
-  const library = await directLibrary(id);
-  const entry = library.episodes.find((e) => e.number === number);
-  if (!entry)
-    throw new ApiError("This episode is not available from the provider.", 404);
-  if (!entry.availableLanguages.includes(language))
-    throw new ApiError(
-      "This audio version is not available for this episode.",
-      404,
+  const epKey = `${id}:${number}:${language}`;
+  if (episodePending.has(epKey)) return episodePending.get(epKey);
+  const job = (async () => {
+    const library = await directLibrary(id);
+    const entry = library.episodes.find((e) => e.number === number);
+    if (!entry)
+      throw new ApiError("This episode is not available from the provider.", 404);
+    if (!entry.availableLanguages.includes(language))
+      throw new ApiError(
+        "This audio version is not available for this episode.",
+        404,
+      );
+    const data = await providerJson(
+      `/ep/${encodeURIComponent(entry.uid)}?origin=${encodeURIComponent(entry.providerId)}`,
     );
-  const data = await providerJson(
-    `/ep/${encodeURIComponent(entry.uid)}?origin=${encodeURIComponent(entry.providerId)}`,
-  );
-  return {
-    media: normalizeStream(data?.episode, language),
-    episode: number,
-    provider: library.provider,
-    resolvedAt: new Date().toISOString(),
-  };
+    return {
+      media: normalizeStream(data?.episode, language),
+      episode: number,
+      provider: library.provider,
+      resolvedAt: new Date().toISOString(),
+    };
+  })().finally(() => episodePending.delete(epKey));
+  episodePending.set(epKey, job);
+  return job;
 }

@@ -12,7 +12,15 @@ const key = (value) =>
     .replace(/[^\p{L}\p{N}]/gu, "");
 export async function readHindi(url) {
   try {
-    const response = await fetch(url, { signal: AbortSignal.timeout(10000) });
+    const response = await fetch(url, {
+      headers: {
+        "User-Agent":
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        Accept: "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8",
+        "Accept-Language": "en-US,en;q=0.9,hi;q=0.8",
+      },
+      signal: AbortSignal.timeout(7500),
+    });
     if (!response.ok) throw new Error();
     return await response.text();
   } catch {
@@ -21,7 +29,11 @@ export async function readHindi(url) {
 }
 async function cached(name, ttl, get) {
   const old = cache.get(name);
-  if (old?.expires > Date.now()) return old.value;
+  if (old?.expires > Date.now()) {
+    cache.delete(name);
+    cache.set(name, old);
+    return old.value;
+  }
   if (pending.has(name)) return pending.get(name);
   const task = get()
     .then((value) => {
@@ -32,6 +44,9 @@ async function cached(name, ttl, get) {
     .finally(() => pending.delete(name));
   pending.set(name, task);
   return task;
+}
+export function readHindiCached(url, ttl = 120000) {
+  return cached(`page:${url}`, ttl, () => readHindi(url));
 }
 export function providerUrl(value, section) {
   try {
@@ -142,11 +157,17 @@ async function search(anime, language = "hi") {
         502,
       );
     }
-    const candidates = searchCandidates(data.data.html, anime);
+    const candidates = searchCandidates(data.data.html, anime).slice(0, 3);
+    const settled = await Promise.allSettled(
+      candidates.map(async (url) => ({ url, html: await readHindi(url) })),
+    );
     const verified = [];
-    for (const url of candidates.slice(0, 3)) {
-      const html = await readHindi(url);
-      if (titleMatches(html, anime, language)) verified.push({ url, html });
+    for (const result of settled) {
+      if (
+        result.status === "fulfilled" &&
+        titleMatches(result.value.html, anime, language)
+      )
+        verified.push(result.value);
     }
     if (verified.length === 1) return verified[0];
     if (verified.length > 1) return null;

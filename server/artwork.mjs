@@ -15,10 +15,14 @@ export function artworkRequest(raw, width) {
 export async function optimizedArtwork(raw, width) {
   const url = artworkRequest(raw, width), key = `${width}:${url.href}`;
   const old = cache.get(key);
-  if (old && old.until > Date.now()) return old.body;
+  if (old && old.until > Date.now()) {
+    cache.delete(key);
+    cache.set(key, old);
+    return old.body;
+  }
   if (old) { bytes -= old.body.length; cache.delete(key); }
   if (pending.has(key)) return pending.get(key);
-  if (pending.size >= 4) throw new ApiError("Artwork service is busy. Use the original image.", 503);
+  if (pending.size >= 8) throw new ApiError("Artwork service is busy. Use the original image.", 503);
   const job = (async () => {
     const response = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(8000) });
     if (!response.ok || !/^image\/(?:png|jpeg|webp)/i.test(response.headers.get("content-type") || "")) throw new ApiError("Artwork unavailable.", 502);
@@ -29,8 +33,8 @@ export async function optimizedArtwork(raw, width) {
       chunks.push(chunk);
     }
     const body = await sharp(Buffer.concat(chunks), { limitInputPixels: 24000000, animated: false })
-      .rotate().resize({ width, withoutEnlargement: true }).webp({ quality: 80 }).toBuffer();
-    while (cache.size && (bytes + body.length > 24 * 1024 * 1024 || cache.size >= 150)) {
+      .rotate().resize({ width, withoutEnlargement: true }).webp({ quality: 78, effort: 4 }).toBuffer();
+    while (cache.size && (bytes + body.length > 32 * 1024 * 1024 || cache.size >= 240)) {
       const first = cache.keys().next().value;
       bytes -= cache.get(first).body.length; cache.delete(first);
     }

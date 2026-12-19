@@ -55,8 +55,22 @@ export default function App() {
     if (overview && slot && overview.parentElement !== slot) slot.append(overview);
   }, []);
   useEffect(() => {
-    const slug = location.pathname.split("/")[2];
-    const a = /^\/(anime|watch)\//.test(location.pathname)
+    let websiteSchema = document.querySelector("#website-schema");
+    if (!websiteSchema) {
+      websiteSchema = document.createElement("script");
+      websiteSchema.id = "website-schema";
+      websiteSchema.type = "application/ld+json";
+      document.head.append(websiteSchema);
+    }
+    websiteSchema.textContent = JSON.stringify({
+      "@context": "https://schema.org", "@graph": [
+        { "@type": "WebSite", name: "SoraiX", url: window.location.origin + "/", description: pageDescription("/", "anime") },
+        { "@type": "Organization", name: "SoraiX", url: window.location.origin + "/" },
+      ],
+    });
+  }, []);
+  useEffect(() => {
+    const a = slug
       ? liveAnime.data?.anime || getAnimeDetails(slug)
       : null;
     const label = a
@@ -88,7 +102,7 @@ export default function App() {
     meta("og:description", description);
     meta(
       "og:image",
-      a?.banner || a?.poster || window.location.origin + "/favicon.svg",
+      a?.banner || a?.poster || window.location.origin + "/og-image.jpg",
     );
     let canonical = document.querySelector('link[rel="canonical"]');
     if (!canonical) {
@@ -98,19 +112,6 @@ export default function App() {
     }
     canonical.href = window.location.origin + location.pathname;
     document.querySelector("#anime-schema")?.remove();
-    let websiteSchema = document.querySelector("#website-schema");
-    if (!websiteSchema) {
-      websiteSchema = document.createElement("script");
-      websiteSchema.id = "website-schema";
-      websiteSchema.type = "application/ld+json";
-      document.head.append(websiteSchema);
-    }
-    websiteSchema.textContent = JSON.stringify({
-      "@context": "https://schema.org", "@graph": [
-        { "@type": "WebSite", name: "SoraiX", url: window.location.origin + "/", description: pageDescription("/", "anime") },
-        { "@type": "Organization", name: "SoraiX", url: window.location.origin + "/" },
-      ],
-    });
     if (a) {
       const script = document.createElement("script");
       script.id = "anime-schema";
@@ -126,7 +127,7 @@ export default function App() {
       });
       document.head.append(script);
     }
-  }, [location.pathname, location.search, liveAnime.data, mode]);
+  }, [location.pathname, slug, liveAnime.data, mode]);
   return (
     <>
       <a className="skip-link" href="#main">

@@ -60,7 +60,20 @@ export function ContinueWatching() {
           return (
             <article className="continue-card" key={h.id}>
               <Link to={`/watch/${a.slug}?ep=${h.episode}`}>
-                <img src={a.banner || a.poster} alt={title(a)} />
+                <img
+                  src={artworkUrl(a.banner || a.poster, 460)}
+                  width="460"
+                  height="260"
+                  loading="lazy"
+                  decoding="async"
+                  alt={title(a)}
+                  onError={event => {
+                    if (!event.currentTarget.dataset.fallback) {
+                      event.currentTarget.dataset.fallback = "true";
+                      event.currentTarget.src = a.banner || a.poster;
+                    }
+                  }}
+                />
                 <span className="continue-play">
                   <Play size={22} fill="currentColor" />
                 </span>
@@ -113,6 +126,31 @@ function Hero() {
     setPaused(true);
   };
   const frieren = a.id === 52991;
+  const nextSlide = slides.length > 1 ? slides[(index + 1) % slides.length] : null;
+  useEffect(() => {
+    if (!nextSlide) return;
+    const raw = nextSlide.banner || nextSlide.poster;
+    if (!raw) return;
+    const preload = () => {
+      const img = new Image();
+      img.decoding = "async";
+      img.src = artworkUrl(raw, 960);
+    };
+    const id =
+      "requestIdleCallback" in window
+        ? window.requestIdleCallback(preload, { timeout: 2500 })
+        : setTimeout(preload, 1200);
+    return () => {
+      if ("cancelIdleCallback" in window) window.cancelIdleCallback(id);
+      else clearTimeout(id);
+    };
+  }, [nextSlide]);
+  const heroArt = a.banner || a.poster;
+  const heroOptimized = artworkUrl(heroArt, 960);
+  const heroSrcSet =
+    heroOptimized !== heroArt
+      ? [640, 960, 1280].map((w) => `${artworkUrl(heroArt, w)} ${w}w`).join(", ")
+      : undefined;
   return (
     <section
       className="hero"
@@ -124,15 +162,19 @@ function Hero() {
       <img
         key={a.id}
         className="hero-art"
-        src={artworkUrl(a.banner || a.poster, 960)}
+        src={heroOptimized}
+        srcSet={heroSrcSet}
+        sizes={heroSrcSet ? "100vw" : undefined}
         alt=""
         width="1280"
         height="720"
+        decoding="sync"
         fetchPriority="high"
         onError={event => {
           if (!event.currentTarget.dataset.fallback) {
             event.currentTarget.dataset.fallback = "true";
-            event.currentTarget.src = a.banner || a.poster;
+            event.currentTarget.removeAttribute("srcset");
+            event.currentTarget.src = heroArt;
           }
         }}
       />
@@ -259,7 +301,7 @@ function DeferredWatchable() {
   </div>;
 }
 const isEnglish = (t) => t.startsWith("Frieren");
-function TopTen() {
+const TopTen = React.memo(function TopTen() {
   const [tab, setTab] = useState("Trending");
   const { title } = useApp();
   const list =
@@ -311,8 +353,8 @@ function TopTen() {
       </Link>
     </aside>
   );
-}
-function GenrePanel() {
+});
+const GenrePanel = React.memo(function GenrePanel() {
   return (
     <div className="genre-panel">
       <div className="section-head">
@@ -336,7 +378,7 @@ function GenrePanel() {
       </Link>
     </div>
   );
-}
+});
 export default function Home() {
   const [tab, setTab] = useState("All");
   const live = useResource("/home", { interval: 120000 });
