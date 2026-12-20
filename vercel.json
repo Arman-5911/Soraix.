@@ -48,6 +48,7 @@
       ]
     }
   ],
+  "regions": ["sin1"],
   "functions": {
     "api/index.js": {
       "maxDuration": 60

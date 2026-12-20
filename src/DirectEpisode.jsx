@@ -74,6 +74,12 @@ export default function DirectEpisode({
     switching = useRef(null);
   const streamQuery = new URLSearchParams({ language });
   if (anime.anilistId) streamQuery.set("anilistId", String(anime.anilistId));
+  if (anime.title?.english)
+    streamQuery.set("title", String(anime.title.english).slice(0, 140));
+  if (anime.title?.romaji)
+    streamQuery.set("romaji", String(anime.title.romaji).slice(0, 140));
+  if (anime.type) streamQuery.set("type", String(anime.type).slice(0, 20));
+  if (anime.year) streamQuery.set("year", String(anime.year));
   const live = useResource(
     available
       ? `/stream/${anime.id}/${episode.number}?${streamQuery.toString()}`

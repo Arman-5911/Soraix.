@@ -34,9 +34,7 @@ test("resolveExtraServers builds verified free SUB, English DUB, and Hindi DUB s
   assert.ok(dub.every((s) => !s.url.includes("/hindi") && !/Hindi/i.test(s.name)));
 
   const hi = await resolveExtraServers("52991", 1, "hi", 154587);
-  assert.equal(hi.length, 1);
-  assert.equal(hi[0].url, "https://vidnest.fun/anime/154587/1/hindi");
-  assert.match(hi[0].name, /Hindi DUB/);
+  assert.deepEqual(hi, []);
 });
 
 test("resolveExtraServers excludes unsupported languages and honors STREAMING_PROVIDER=none", async () => {

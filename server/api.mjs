@@ -207,7 +207,7 @@ export async function resolveMedia(
   id,
   number,
   language,
-  { includeExtras = false, anilistId = null } = {},
+  { includeExtras = false, anilistId = null, knownAnime = null } = {},
 ) {
   if (!["sub", "dub", "hi", "raw"].includes(language))
     throw new ApiError("Invalid audio selection.", 400);
@@ -246,7 +246,7 @@ export async function resolveMedia(
     if (!includeExtras) return resolveHindi(id, number);
     const [primary, salt, extras] = await Promise.allSettled([
       resolveHindi(id, number),
-      animeSaltServers(id, number, "hi"),
+      animeSaltServers(id, number, "hi", knownAnime),
       resolveExtraServers(id, number, "hi", anilistId),
     ]);
     const saltList = salt.status === "fulfilled" ? salt.value : [];
@@ -276,7 +276,7 @@ export async function resolveMedia(
           ? "SoraiX Native Hindi HLS"
           : saltList.length
             ? "AnimeSalt"
-            : "VidNest Hindi",
+            : "Hindi servers",
         resolvedAt: new Date().toISOString(),
         media: {
           provider: "direct",
@@ -296,7 +296,7 @@ export async function resolveMedia(
         : resolveEpisode(id, number, "sub"),
       subBackupServers(id, number, language),
       includeExtras
-        ? animeSaltServers(id, number, language)
+        ? animeSaltServers(id, number, language, knownAnime)
         : Promise.resolve([]),
       includeExtras
         ? resolveExtraServers(id, number, language, anilistId)
@@ -541,6 +541,25 @@ export async function apiHandler(req, res, next) {
       });
     else if (/^\/api\/stream\/(?:al)?\d+\/\d+(?:\.\d+)?$/.test(url.pathname)) {
       const parts = url.pathname.split("/");
+      const hintTitle = (url.searchParams.get("title") || "").slice(0, 140).trim();
+      const hintRomaji = (url.searchParams.get("romaji") || "").slice(0, 140).trim();
+      const hintType = (url.searchParams.get("type") || "").slice(0, 20).trim();
+      const hintYear = Number(url.searchParams.get("year"));
+      const knownAnime =
+        hintTitle || hintRomaji
+          ? {
+              id: parts[3],
+              title: {
+                english: hintTitle || undefined,
+                romaji: hintRomaji || undefined,
+              },
+              type: hintType || undefined,
+              year:
+                Number.isInteger(hintYear) && hintYear >= 1950 && hintYear <= 2100
+                  ? hintYear
+                  : undefined,
+            }
+          : null;
       value = await resolveMedia(
         parts[3],
         Number(parts[4]),
@@ -548,6 +567,7 @@ export async function apiHandler(req, res, next) {
         {
           includeExtras: true,
           anilistId: url.searchParams.get("anilistId") || null,
+          knownAnime,
         },
       );
     } else throw new ApiError("API route not found.", 404);

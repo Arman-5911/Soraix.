@@ -51,14 +51,9 @@ export async function resolveExtraServers(
   const servers = [];
 
   if (language === "hi") {
-    if (anilistId) {
-      servers.push({
-        name: "VidNest · Hindi DUB",
-        url: `https://vidnest.fun/anime/${anilistId}/${ep}/hindi`,
-        protocol: "embed",
-      });
-    }
-    return servers;
+    // VidNest's /hindi route has no working Hindi backend (only megaplay/echovideo).
+    // Verified Hindi DUB servers are resolved by animeSaltServers() and resolveHindi().
+    return [];
   }
 
   const label = language === "dub" ? "English DUB" : "SUB";
