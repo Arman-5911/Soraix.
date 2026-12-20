@@ -22,6 +22,7 @@ import ChapterNarration from "./ChapterNarration";
 import { READ_LISTEN_ENABLED } from "./features";
 import { useUniverse, modeBrand, ModeSwitcher } from "./contentMode";
 import SmoothSelect from "./SmoothSelect";
+import BackupControls from "./BackupControls";
 const label = (s) => s[0].toUpperCase() + s.slice(1);
 const fallbackPoster = "/fallback.svg";
 function CoverImage({ src, ...props }) {
@@ -131,7 +132,10 @@ export function UniverseLibrary() {
   const { library, mode } = useUniverse();
   return (
     <div className="page universe">
-      <h1>My {label(mode)} Library</h1>
+      <div className="section-head">
+        <h1>My {label(mode)} Library</h1>
+        <BackupControls />
+      </div>
       <Cards items={library.filter((a) => a.mode === mode)} />
       {!library.some((a) => a.mode === mode) && (
         <p>Save a title from its detail page to begin your collection.</p>
@@ -699,6 +703,24 @@ function ReaderSession({ id, chapterId }) {
     ? layout
     : "vertical";
   const current = Math.min(page, Math.max(0, pages.length - 1));
+  const preloadedRef = useRef(new Set());
+  useEffect(() => {
+    preloadedRef.current.clear();
+  }, [chapterId, imageRevision]);
+  useEffect(() => {
+    if (!pages.length) return;
+    const upcoming = pages.slice(current + 1, current + 5);
+    for (const url of upcoming) {
+      if (!url || preloadedRef.current.has(url)) continue;
+      preloadedRef.current.add(url);
+      const img = new Image();
+      img.decoding = "async";
+      img.src = url;
+    }
+  }, [current, pages]);
+  const progressPct = pages.length
+    ? Math.min(100, Math.round(((current + 1) / pages.length) * 100))
+    : 0;
   const index =
     chapters.data?.chapters.findIndex((c) => c.id === entry?.id) ?? -1;
   const goChapter = (delta) => {
@@ -860,6 +882,23 @@ function ReaderSession({ id, chapterId }) {
           }))}
         />
       </div>
+      {pages.length > 0 && (
+        <div
+          className="reader-progress"
+          role="progressbar"
+          aria-label="Chapter reading progress"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={progressPct}
+        >
+          <div className="reader-progress-track">
+            <span className="reader-progress-fill" style={{ width: `${progressPct}%` }} />
+          </div>
+          <span className="reader-progress-label">
+            Page {current + 1} / {pages.length} · {progressPct}%
+          </span>
+        </div>
+      )}
       {listenEntry && listen && pages.length > 0 && (
         <ChapterNarration
           chapterId={chapterId}

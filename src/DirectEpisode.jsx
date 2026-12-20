@@ -61,6 +61,8 @@ export default function DirectEpisode({
   const language = ["sub", "dub", "hi"].includes(requested) ? requested : "sub";
   const available = languages.includes(language);
   const [selectedServer, setServer] = useState(null);
+  const [preferredServers, setPreferredServers] = useLocal("preferred-server", {});
+  const manualPick = useRef(new Set());
   const { saveProgress } = useApp();
   const [autoNext] = useLocal("auto-next", true);
   const frame = useRef(null),
@@ -128,12 +130,45 @@ export default function DirectEpisode({
     )
       fallback();
   }, [live.loading, live.error, live.data, fallback]);
+  useEffect(() => {
+    if (live.loading || live.error || !live.data?.media) return;
+    if (manualPick.current.has(serverKey) || selectedServer?.key === serverKey) return;
+    const savedName = preferredServers?.[language];
+    if (!savedName) return;
+    if (savedName === "native") {
+      if (live.data.media.sources?.length) {
+        manualPick.current.add(serverKey);
+        setServer(null);
+      }
+      return;
+    }
+    const match = (live.data.media.servers || []).find(
+      (s) => s.name?.toLowerCase() === savedName.toLowerCase(),
+    );
+    if (match) {
+      manualPick.current.add(serverKey);
+      fallbackUsed.current.add(serverKey);
+      setFallbackNotice(null);
+      setServer({ key: serverKey, url: match.url });
+    }
+  }, [live.loading, live.error, live.data, preferredServers, language, serverKey, selectedServer?.key]);
   const selectServer = (url) => {
     setBackupsExhausted(false);
+    manualPick.current.add(serverKey);
     fallbackUsed.current.add(serverKey);
     if (url !== "native") subTried.current.add(`${serverKey}:${url}`);
     setFallbackNotice(null);
     setServer(url === "native" ? null : { key: serverKey, url });
+    const chosenName =
+      url === "native"
+        ? "native"
+        : (live.data?.media?.servers || []).find((s) => s.url === url)?.name;
+    if (chosenName) {
+      setPreferredServers((prev) => ({
+        ...(prev && typeof prev === "object" && !Array.isArray(prev) ? prev : {}),
+        [language]: chosenName,
+      }));
+    }
   };
   useEffect(() => {
     if (!embedded || embeddedOrigin !== "https://ani.pm") return;

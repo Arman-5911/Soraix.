@@ -15,6 +15,13 @@ html {
 
 body {
   -webkit-overflow-scrolling: touch;
+  overflow-x: clip;
+}
+
+/* Eliminate 300ms mobile tap delay & add silky press physics */
+:is(a, button, .smooth-select-trigger, .smooth-select-option) {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* Tactile iOS press/tap response across interactive elements */
@@ -60,13 +67,11 @@ main#main > * {
 @keyframes soraix-anime-drop {
   from {
     opacity: 0;
-    transform: translate3d(0, -10px, 0) scale(0.955);
-    filter: blur(4px);
+    transform: translate3d(0, -10px, 0) scale(0.96);
   }
   to {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
-    filter: blur(0px);
   }
 }
 @keyframes soraix-option-in {
@@ -149,7 +154,7 @@ main#main > * {
   opacity: 1;
 }
 
-/* Floating portal menu: true iOS frosted-glass transition */
+/* Floating portal menu: GPU-only 60fps iOS frosted-glass transition */
 .smooth-select-menu {
   position: fixed;
   z-index: 9999;
@@ -159,13 +164,14 @@ main#main > * {
   padding: 6px;
   overflow-y: auto;
   overflow-x: hidden;
+  overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
   border-radius: 15px;
   border: 1px solid rgba(255, 255, 255, 0.2);
-  background: rgba(13, 18, 30, 0.72);
-  -webkit-backdrop-filter: blur(0px) saturate(120%);
-  backdrop-filter: blur(0px) saturate(120%);
+  background: rgba(13, 18, 30, 0.88);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  backdrop-filter: blur(22px) saturate(160%);
   box-shadow:
     0 24px 60px rgba(0, 0, 0, 0.56),
     0 4px 14px rgba(0, 0, 0, 0.32),
@@ -173,26 +179,20 @@ main#main > * {
     inset 0 -1px 0 rgba(255, 255, 255, 0.04);
   transform-origin: top center;
   opacity: 0;
-  transform: translate3d(0, -10px, 0) scale(0.945);
-  filter: blur(4px);
+  transform: translate3d(0, -8px, 0) scale(0.955);
   pointer-events: none;
+  will-change: transform, opacity;
   transition:
-    opacity 220ms var(--ios-spring),
-    transform 260ms var(--ios-spring),
-    filter 220ms var(--ios-spring),
-    backdrop-filter 260ms var(--ios-spring),
-    -webkit-backdrop-filter 260ms var(--ios-spring);
+    opacity 190ms var(--ios-spring),
+    transform 230ms var(--ios-spring);
 }
 .smooth-select-menu.is-drop-up {
   transform-origin: bottom center;
-  transform: translate3d(0, calc(-100% + 10px), 0) scale(0.945);
+  transform: translate3d(0, calc(-100% + 8px), 0) scale(0.955);
 }
 .smooth-select-menu.is-open {
   opacity: 1;
   transform: translate3d(0, 0, 0) scale(1);
-  filter: blur(0px);
-  -webkit-backdrop-filter: blur(30px) saturate(180%);
-  backdrop-filter: blur(30px) saturate(180%);
   pointer-events: auto;
 }
 .smooth-select-menu.is-drop-up.is-open {
@@ -487,5 +487,125 @@ main#main > * {
 @media (prefers-reduced-motion: reduce) {
   .anime-grid .anime-card:hover .card-preview {
     animation: none;
+  }
+}
+
+/* Reader chapter progress bar */
+.reader-progress {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 14px;
+  background: rgba(10, 14, 24, 0.84);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+}
+.reader-progress-track {
+  flex: 1 1 auto;
+  height: 4px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+.reader-progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #72d5ff, #b1a0ff);
+  transition: width 260ms var(--ios-spring);
+}
+.reader-progress-label {
+  flex: 0 0 auto;
+  font-size: 11px;
+  font-weight: 650;
+  color: rgba(242, 246, 255, 0.84);
+  letter-spacing: 0.03em;
+  font-variant-numeric: tabular-nums;
+}
+:root[data-theme="soraix-dark"] .reader-progress {
+  background: rgba(9, 9, 13, 0.88);
+  border-bottom-color: rgba(244, 242, 238, 0.14);
+}
+:root[data-theme="soraix-dark"] .reader-progress-fill {
+  background: linear-gradient(90deg, #d92638, #ff5f6f);
+  box-shadow: 0 0 10px rgba(217, 38, 56, 0.45);
+}
+.reader-controls-hidden .reader-progress {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Backup export/import controls */
+.backup-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+.local-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.backup-controls .button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Mobile & touch device responsiveness + fast zero-lag rendering */
+.drawer,
+.search-modal,
+.settings-panel,
+.episode-panel {
+  overscroll-behavior: contain;
+}
+@media (max-width: 900px), (hover: none) and (pointer: coarse) {
+  .smooth-select-trigger,
+  .smooth-select-menu,
+  .card-preview,
+  .reader-progress {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .smooth-select-menu {
+    background: rgba(13, 17, 27, 0.98);
+  }
+  :root[data-theme="soraix-dark"] .smooth-select-menu {
+    background: rgba(11, 11, 16, 0.98);
+  }
+  :root[data-theme="soraix-dark"] .smooth-select-trigger {
+    background: rgba(19, 19, 26, 0.97);
+  }
+  .smooth-select-menu.is-open .smooth-select-sheen {
+    animation: none;
+  }
+  .smooth-select-option {
+    min-height: 42px;
+    padding: 9px 12px;
+  }
+}
+@media (max-width: 640px) {
+  .reader-progress {
+    padding: 6px max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left));
+    gap: 8px;
+  }
+  .reader-progress-label {
+    font-size: 10px;
+  }
+  .backup-controls {
+    width: 100%;
+    margin-left: 0;
+  }
+  .backup-controls .button {
+    flex: 1 1 0;
+    justify-content: center;
+    min-height: 36px;
   }
 }

@@ -5,6 +5,7 @@ import { getAnimeDetails } from "../services/catalog";
 import { useApp } from "../store";
 import { AnimeCard, Empty, Poster } from "../components";
 import { useSavedTitles, NetworkState } from "../services/live";
+import BackupControls from "../BackupControls";
 export default function Library() {
   const isHistory = useLocation().pathname === "/history";
   const { watchlist, setWatchlist, history, setHistory, title, notify } =
@@ -45,6 +46,7 @@ export default function Library() {
       <div className="local-note">
         <span>✦</span> Your collection is saved on this browser. No account
         needed.
+        <BackupControls />
       </div>
       {(live.loading || live.error) && <NetworkState resource={live} compact />}
       {!items.length && !live.loading && !live.error ? (

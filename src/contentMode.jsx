@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { useLocal, useApp } from "./store";
+import { useLocal, useApp, readStore } from "./store";
 import { READ_LISTEN_ENABLED } from "./features";
 import { ReadListenNotice } from "./ComingSoon";
 import SmoothSelect from "./SmoothSelect";
@@ -32,6 +32,16 @@ export function UniverseProvider({ children }) {
   useEffect(() => {
     document.documentElement.dataset.contentMode = mode;
   }, [mode]);
+  useEffect(() => {
+    const syncBackup = () => {
+      const nextLib = readStore("reading-library", []);
+      const nextHist = readStore("reading-history", []);
+      if (Array.isArray(nextLib)) setLibrary(nextLib);
+      if (Array.isArray(nextHist)) setHistory(nextHist);
+    };
+    window.addEventListener("soraix:backup-imported", syncBackup);
+    return () => window.removeEventListener("soraix:backup-imported", syncBackup);
+  }, [setLibrary, setHistory]);
   const toggle = (item) =>
     setLibrary((old) =>
       old.some((a) => a.anilistId === item.anilistId)

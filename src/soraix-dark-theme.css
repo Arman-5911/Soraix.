@@ -117,7 +117,7 @@
   color: #ffffff;
 }
 
-/* Smooth layered matte sumi-ink & halftone canvas */
+/* Smooth layered matte sumi-ink & halftone canvas (GPU-friendly, zero background-attachment:fixed lag) */
 :root[data-theme="soraix-dark"] body {
   background-color: var(--bg);
   background-image:
@@ -125,7 +125,6 @@
     radial-gradient(ellipse 60% 42% at 88% 12%, rgba(244, 242, 238, 0.045), transparent 62%),
     radial-gradient(ellipse 72% 48% at 50% 100%, rgba(217, 38, 56, 0.055), transparent 72%),
     linear-gradient(180deg, #09090d 0%, #07070a 42%, #050508 100%);
-  background-attachment: fixed;
   color: var(--ink);
 }
 
@@ -140,6 +139,7 @@
     radial-gradient(rgba(244, 242, 238, 0.038) 0.9px, transparent 0.9px);
   background-size: 220px 220px, 16px 16px;
   opacity: 0.9;
+  transform: translateZ(0);
 }
 
 :root[data-theme="soraix-dark"] body::after {
@@ -161,14 +161,20 @@
   background-repeat: no-repeat, no-repeat, no-repeat;
   background-position: right 22px center, left 26px bottom 26px, 0 0;
   background-size: 86px auto, 64px 64px, 100% 100%;
-  opacity: 0.16;
-  mix-blend-mode: screen;
+  opacity: 0.14;
+  transform: translateZ(0);
 }
 @media (max-width: 900px) {
+  :root[data-theme="soraix-dark"] body::before {
+    background-image: radial-gradient(rgba(244, 242, 238, 0.035) 0.9px, transparent 0.9px);
+    background-size: 16px 16px;
+    opacity: 0.7;
+  }
   :root[data-theme="soraix-dark"] body::after {
-    background-position: right 8px center, left 14px bottom 18px, 0 0;
-    background-size: 52px auto, 44px 44px, 100% 100%;
-    opacity: 0.11;
+    background-image: url("/brand/noir-watermark.svg"), url("/brand/noir-seal.svg");
+    background-position: right 6px center, left 10px bottom 14px;
+    background-size: 46px auto, 38px 38px;
+    opacity: 0.09;
   }
 }
 
@@ -1021,5 +1027,181 @@
   ) {
     transition: none;
     animation: none;
+  }
+}
+
+/* =====================================================================
+   Japanese Aesthetic across ALL pages & cards (soraix-dark)
+   ===================================================================== */
+:root[data-theme="soraix-dark"] :is(.section-head h2, .universe-section h2, .page-intro h1, .watch-title h1) {
+  position: relative;
+  padding-left: 14px;
+}
+:root[data-theme="soraix-dark"] :is(.section-head h2, .universe-section h2, .page-intro h1, .watch-title h1)::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.14em;
+  bottom: 0.14em;
+  width: 3px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #ef3447, #d92638 68%, rgba(217, 38, 56, 0.2));
+}
+:root[data-theme="soraix-dark"] :is(.section-head, .updates-head) {
+  border-bottom: 1px solid rgba(244, 242, 238, 0.1);
+  padding-bottom: 10px;
+}
+:root[data-theme="soraix-dark"] :is(.page-intro, .detail-hero, .schedule-panel, .empty, .local-note, .prose-page) {
+  background-image:
+    radial-gradient(rgba(244, 242, 238, 0.032) 1px, transparent 1px),
+    linear-gradient(160deg, rgba(19, 19, 26, 0.72), rgba(9, 9, 13, 0.84));
+  background-size: 14px 14px, 100% 100%;
+  border-color: rgba(244, 242, 238, 0.13);
+}
+:root[data-theme="soraix-dark"] .local-note {
+  padding: 12px 16px;
+  border: 1px solid rgba(244, 242, 238, 0.14);
+  border-left: 3px solid var(--hanko);
+  border-radius: 8px;
+  color: var(--ink-dim);
+}
+:root[data-theme="soraix-dark"] .local-note > span {
+  color: var(--hanko-bright);
+}
+:root[data-theme="soraix-dark"] .history-list article {
+  background:
+    linear-gradient(160deg, rgba(20, 20, 28, 0.84), rgba(11, 11, 16, 0.92)),
+    radial-gradient(rgba(244, 242, 238, 0.03) 1px, transparent 1px);
+  background-size: 100% 100%, 14px 14px;
+  border: 1px solid rgba(244, 242, 238, 0.12);
+  border-radius: 8px;
+}
+:root[data-theme="soraix-dark"] .history-list article:hover {
+  border-color: var(--hanko-line);
+}
+:root[data-theme="soraix-dark"] :is(.anime-card, .universe-card, .continue-card, .direct-collection-card) .poster-wrap {
+  position: relative;
+}
+:root[data-theme="soraix-dark"] :is(.anime-card, .universe-card):hover .poster-wrap::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 4px;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1px rgba(217, 38, 56, 0.55);
+}
+:root[data-theme="soraix-dark"] .top-list li {
+  border-bottom: 1px solid rgba(244, 242, 238, 0.08);
+}
+:root[data-theme="soraix-dark"] .top-list li:hover {
+  background: rgba(217, 38, 56, 0.08);
+}
+:root[data-theme="soraix-dark"] .rank-number {
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 10px rgba(217, 38, 56, 0.32);
+}
+:root[data-theme="soraix-dark"] .empty-icon {
+  color: var(--hanko-bright);
+}
+:root[data-theme="soraix-dark"] .detail-poster {
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(217, 38, 56, 0.24);
+}
+
+/* =====================================================================
+   Mobile, tablet & touch device optimization (60fps zero-lag soraix-dark)
+   ===================================================================== */
+@media (max-width: 900px), (hover: none) and (pointer: coarse) {
+  /* Remove heavy stacked backdrop-filters on phones/tablets — crisp matte obsidian renders at 60-120fps */
+  :root[data-theme="soraix-dark"] :is(
+    .header,
+    .universe-header,
+    .settings-panel,
+    .filter-panel,
+    .search-modal,
+    .book-detail,
+    .schedule-panel,
+    .discussion,
+    .server-panel,
+    .chapter-narration,
+    .listen-features article,
+    .glass-widget,
+    .stream-toolbar,
+    .hosted-controls,
+    .reader-toolbar,
+    .reader-bottom,
+    .episode-panel,
+    .availability-note,
+    .coming-soon-dialog,
+    .modal,
+    .genre-panel,
+    .provider-directory,
+    .schedule-banner,
+    .modal-backdrop,
+    .drawer-backdrop,
+    .card-preview,
+    .reader-progress
+  ) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background-image: linear-gradient(180deg, rgba(16, 16, 22, 0.97), rgba(9, 9, 13, 0.98));
+  }
+  :root[data-theme="soraix-dark"] :is(.header, .universe-header) {
+    background: rgba(7, 7, 10, 0.97);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+  }
+  :root[data-theme="soraix-dark"] :is(.modal-backdrop, .drawer-backdrop) {
+    background: rgba(3, 3, 6, 0.84);
+  }
+  /* Skip SVG turbulence noise inside cards on mobile */
+  :root[data-theme="soraix-dark"] :is(.anime-section, .universe-section) {
+    content-visibility: auto;
+    contain-intrinsic-size: 1px 360px;
+  }
+  /* Prevent sticky hover lift/shadow lag on touch screens */
+  :root[data-theme="soraix-dark"] :is(.anime-card, .universe-card, .continue-card, .direct-collection-card):hover {
+    transform: none;
+    box-shadow: none;
+  }
+  :root[data-theme="soraix-dark"] :is(.anime-card, .universe-card):hover .poster-wrap::after {
+    content: none;
+  }
+  /* Trim decorative watermark cost on small screens */
+  :root[data-theme="soraix-dark"] .hero::before,
+  :root[data-theme="soraix-dark"] .universe-hero::before {
+    width: 64px;
+    height: 220px;
+    right: 10px;
+    opacity: 0.09;
+  }
+  :root[data-theme="soraix-dark"] :is(.settings-panel, .episode-panel, .server-panel)::after,
+  :root[data-theme="soraix-dark"] :is(footer, .universe-footer)::after {
+    width: 52px;
+    height: 52px;
+    opacity: 0.07;
+  }
+}
+
+@media (max-width: 640px) {
+  :root[data-theme="soraix-dark"] .settings-panel {
+    right: max(12px, env(safe-area-inset-right));
+    top: 64px;
+    width: min(280px, calc(100vw - 24px));
+    padding: 16px;
+  }
+  :root[data-theme="soraix-dark"] .soraix-brand .soraix-jp-name {
+    font-size: 0.86em;
+  }
+  :root[data-theme="soraix-dark"] :is(.section-head h2, .universe-section h2, .page-intro h1, .watch-title h1) {
+    padding-left: 11px;
+  }
+  :root[data-theme="soraix-dark"] .history-list article {
+    box-shadow: none;
+  }
+}
+
+@media (min-width: 1440px) {
+  :root[data-theme="soraix-dark"] body::after {
+    background-position: right 36px center, left 36px bottom 32px, 0 0;
+    background-size: 102px auto, 74px 74px, 100% 100%;
   }
 }
