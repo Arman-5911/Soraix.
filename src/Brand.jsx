@@ -3,9 +3,9 @@ import { Link } from "react-router-dom";
 
 // Navbar logo rotation order: SKY S (primary) -> PORTAL -> DISCOVERY -> repeat.
 const BRAND_LOGOS = [
-  { id: "sky-s", src: "/brand/logo-sky-s.svg", alt: "" },
-  { id: "portal", src: "/brand/logo-portal.svg", alt: "" },
-  { id: "discovery", src: "/brand/logo-discovery.svg", alt: "" },
+  { id: "sky-s", src: "/brand/logo-sky-s.svg?v=2", alt: "" },
+  { id: "portal", src: "/brand/logo-portal.svg?v=2", alt: "" },
+  { id: "discovery", src: "/brand/logo-discovery.svg?v=2", alt: "" },
 ];
 
 const NAVBAR_ROTATE_MS = 5000;
@@ -15,34 +15,13 @@ export default function Brand({ mode = "anime" }) {
   const [activeIndex, setActiveIndex] = useState(0);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    const motionQuery = window.matchMedia?.("(prefers-reduced-motion: reduce)");
-    let timer = null;
-
-    const stop = () => {
-      if (timer !== null) {
-        window.clearInterval(timer);
-        timer = null;
-      }
-    };
-
-    const start = () => {
-      stop();
-      if (motionQuery?.matches) {
-        setActiveIndex(0);
-        return;
-      }
-      timer = window.setInterval(() => {
-        setActiveIndex((prev) => (prev + 1) % BRAND_LOGOS.length);
-      }, NAVBAR_ROTATE_MS);
-    };
-
-    start();
-    motionQuery?.addEventListener?.("change", start);
+    // Rotate across all 3 logos every 5s; CSS handles disabling transitions for reduced motion.
+    const timer = window.setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % BRAND_LOGOS.length);
+    }, NAVBAR_ROTATE_MS);
 
     return () => {
-      stop();
-      motionQuery?.removeEventListener?.("change", start);
+      window.clearInterval(timer);
     };
   }, []);
 

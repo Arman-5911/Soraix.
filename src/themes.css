@@ -730,8 +730,8 @@
 :root .logo.soraix-brand { gap: 11px; text-decoration: none; min-height: 48px; }
 :root .soraix-brand .soraix-mark { width: 44px; height: 44px; flex: 0 0 auto; border-radius: 14px; filter: drop-shadow(0 4px 10px #6999ff26); transition: transform .45s cubic-bezier(.2,.8,.2,1), filter .45s ease; }
 :root .soraix-brand .soraix-mark-stack { position: relative; display: inline-grid; place-items: center; overflow: visible; border-radius: 0; }
-:root .soraix-brand .soraix-mark-layer { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transform: scale(0.9); pointer-events: none; transition: opacity 450ms cubic-bezier(.22,1,.36,1), transform 450ms cubic-bezier(.22,1,.36,1); will-change: opacity, transform; }
-:root .soraix-brand .soraix-mark-layer.is-active { opacity: 1; transform: scale(1); }
+:root .soraix-brand .soraix-mark-layer { position: absolute; inset: 0; display: block; z-index: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transform: scale(0.9); pointer-events: none; transition: opacity 450ms cubic-bezier(.22,1,.36,1), transform 450ms cubic-bezier(.22,1,.36,1); will-change: opacity, transform; }
+:root .soraix-brand .soraix-mark-layer.is-active { z-index: 1; opacity: 1; transform: scale(1); }
 :root .soraix-brand > .soraix-lockup { display: flex; flex-direction: column; gap: 3px; font-size: inherit; letter-spacing: normal; }
 :root .soraix-wordmark { display: block; font-family: "Manrope", sans-serif; font-size: 27px; font-weight: 850; font-style: italic; letter-spacing: -1.3px; line-height: 1; color: #f0f5ff; }
 :root .soraix-letter-x { display: inline-block; padding-right: 3px; margin-left: 1px; background: linear-gradient(130deg,#adfff0 8%,#82cfff 40%,#b1a0ff 70%,#f2b5ff); background-size: 180% 180%; background-clip: text; -webkit-background-clip: text; color: transparent; }

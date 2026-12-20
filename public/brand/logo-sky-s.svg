@@ -1,53 +1,63 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="SoraiX Sky S Logo">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="SoraiX Sky S — 空">
   <defs>
-    <linearGradient id="skys-upper-main" x1="12" y1="8" x2="54" y2="34" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#F4F8FF"/>
-      <stop offset="0.46" stop-color="#35D9FF"/>
-      <stop offset="1" stop-color="#1769FF"/>
-    </linearGradient>
-    <linearGradient id="skys-upper-facet" x1="14" y1="10" x2="50" y2="18" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#F4F8FF"/>
-      <stop offset="1" stop-color="#35D9FF"/>
-    </linearGradient>
-    <linearGradient id="skys-lower-main" x1="52" y1="56" x2="10" y2="30" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#35D9FF"/>
-      <stop offset="0.44" stop-color="#1769FF"/>
+    <linearGradient id="skys-bg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0B1530"/>
+      <stop offset="0.58" stop-color="#050B18"/>
       <stop offset="1" stop-color="#0B1530"/>
     </linearGradient>
-    <linearGradient id="skys-lower-facet" x1="16" y1="48" x2="50" y2="42" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#1769FF"/>
-      <stop offset="0.65" stop-color="#35D9FF"/>
-      <stop offset="1" stop-color="#F4F8FF"/>
+    <linearGradient id="skys-ring" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#35D9FF"/>
+      <stop offset="0.5" stop-color="#1769FF"/>
+      <stop offset="1" stop-color="#F4F8FF" stop-opacity="0.72"/>
     </linearGradient>
-    <linearGradient id="skys-slash" x1="18" y1="22" x2="46" y2="42" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#F4F8FF" stop-opacity="0"/>
+    <linearGradient id="skys-upper" x1="12" y1="10" x2="50" y2="32" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#F4F8FF"/>
       <stop offset="0.5" stop-color="#35D9FF"/>
-      <stop offset="1" stop-color="#F4F8FF" stop-opacity="0"/>
+      <stop offset="1" stop-color="#1769FF"/>
+    </linearGradient>
+    <linearGradient id="skys-lower" x1="50" y1="54" x2="12" y2="32" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#35D9FF"/>
+      <stop offset="0.48" stop-color="#1769FF"/>
+      <stop offset="1" stop-color="#0B1530"/>
     </linearGradient>
   </defs>
 
-  <!-- Upper cosmic S blade (symmetrical to lower) -->
-  <path d="M51 9H22.5L11 20.5L23.5 31H41.5L34.5 23.5H23.2L26.8 18.2H45.2L51 9Z" fill="url(#skys-upper-main)"/>
-  <!-- Upper silver metallic bevel -->
-  <path d="M51 9H22.5L14.5 17H26.4L26.8 18.2H45.2L51 9Z" fill="url(#skys-upper-facet)" opacity="0.9"/>
-  <!-- Upper deep blue underside edge -->
-  <path d="M11 20.5L23.5 31H41.5L37.8 27H24.6L16 19.5L11 20.5Z" fill="#0B1530" opacity="0.55"/>
+  <!-- Dark obsidian Japanese crest base -->
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#skys-bg)"/>
+  <rect x="2" y="2" width="60" height="60" rx="16" stroke="url(#skys-ring)" stroke-width="1.6"/>
+  <!-- Inner subtle corner brackets (Japanese lattice motif) -->
+  <path d="M9 17V11H15M49 11H55V17M55 47V53H49M15 53H9V47" stroke="#35D9FF" stroke-width="1.1" stroke-linecap="round" opacity="0.42"/>
 
-  <!-- Lower cosmic S blade (precision 180-degree twin) -->
-  <path d="M13 55H41.5L53 43.5L40.5 33H22.5L29.5 40.5H40.8L37.2 45.8H18.8L13 55Z" fill="url(#skys-lower-main)"/>
-  <!-- Lower electric-to-cyan kinetic highlight -->
-  <path d="M13 55H41.5L49.5 47H37.6L37.2 45.8H18.8L13 55Z" fill="url(#skys-lower-facet)" opacity="0.95"/>
-  <!-- Lower shadow bevel -->
-  <path d="M53 43.5L40.5 33H22.5L26.2 37H39.4L48 44.5L53 43.5Z" fill="#050B18" opacity="0.45"/>
+  <!-- Soft cosmic energy halo -->
+  <circle cx="28" cy="32" r="19" fill="#1769FF" opacity="0.14"/>
 
-  <!-- Crisp razor edge accents -->
-  <path d="M49.2 10.2H23L13.2 20L24.2 29.5" stroke="#F4F8FF" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.92"/>
-  <path d="M14.8 53.8H41L50.8 44L39.8 34.5" stroke="#35D9FF" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.92"/>
+  <!-- Futuristic sculpted S blade emblem (left-centered to pair with Japanese kanji seal) -->
+  <path d="M40.5 13H19.5L10.5 22L20.5 30.5H33.5L28 24.5H20.2L22.8 20.5H36L40.5 13Z" fill="url(#skys-upper)"/>
+  <path d="M10.5 51H31.5L40.5 42L30.5 33.5H17.5L23 39.5H30.8L28.2 43.5H15L10.5 51Z" fill="url(#skys-lower)"/>
+  <!-- Razor highlight edges -->
+  <path d="M39 14.2H20L12.5 21.7L21 29" stroke="#F4F8FF" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+  <path d="M12 49.8H31L38.5 42.3L30 35" stroke="#35D9FF" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" opacity="0.92"/>
+  <!-- Center katana energy slash -->
+  <line x1="14" y1="32" x2="38" y2="32" stroke="#35D9FF" stroke-width="1.35" stroke-linecap="round"/>
 
-  <!-- Subtle diagonal dimensional energy seam -->
-  <line x1="20" y1="32" x2="44" y2="32" stroke="url(#skys-slash)" stroke-width="1.4" stroke-linecap="round"/>
-
-  <!-- Minimal anime velocity spark -->
-  <path d="M52 12L53.4 15.2L56.6 16.6L53.4 18L52 21.2L50.6 18L47.4 16.6L50.6 15.2L52 12Z" fill="#F4F8FF"/>
-  <path d="M12 42.5L13 44.7L15.2 45.7L13 46.7L12 48.9L11 46.7L8.8 45.7L11 44.7L12 42.5Z" fill="#35D9FF"/>
+  <!-- Vertical Japanese hanko seal badge with vector kanji 空 (Sora / Sky) -->
+  <rect x="43" y="13" width="12.5" height="38" rx="3.2" fill="#050B18" stroke="#35D9FF" stroke-width="1.1"/>
+  <!-- Vector kanji: 空 (Sky) -->
+  <g stroke="#F4F8FF" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <!-- Top dot & roof radical (穴) -->
+    <path d="M49.25 18.2V20"/>
+    <path d="M45.6 22.8V20.5H52.9V22.8"/>
+    <path d="M47.9 21.9L45.9 24.7"/>
+    <path d="M50.6 21.9L52.6 24.5"/>
+    <!-- Lower radical (工) -->
+    <path d="M46.3 26.8H52.2"/>
+    <path d="M49.25 26.8V31.4"/>
+    <path d="M45.4 31.4H53.1"/>
+  </g>
+  <!-- Vector katakana: ソ (So) below seal divider -->
+  <line x1="45.8" y1="35.3" x2="52.7" y2="35.3" stroke="#1769FF" stroke-width="0.9"/>
+  <g stroke="#35D9FF" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M46.6 38.6L47.9 41.2"/>
+    <path d="M52.1 38.2C51.6 42.2 49.4 45.4 46.2 47.4"/>
+  </g>
 </svg>

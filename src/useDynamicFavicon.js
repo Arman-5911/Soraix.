@@ -2,63 +2,46 @@ import { useEffect } from "react";
 
 // Independent favicon rotation order: DISCOVERY (initial) -> SKY S -> PORTAL -> repeat.
 const FAVICON_SEQUENCE = [
-  "/brand/logo-discovery.svg?icon=discovery",
-  "/brand/logo-sky-s.svg?icon=sky-s",
-  "/brand/logo-portal.svg?icon=portal",
+  "/brand/logo-discovery.svg?icon=discovery&v=2",
+  "/brand/logo-sky-s.svg?icon=sky-s&v=2",
+  "/brand/logo-portal.svg?icon=portal&v=2",
 ];
 
 const FAVICON_INTERVAL_MS = 7000;
 
-function applyFavicon(href) {
-  let link = document.head.querySelector('link[rel="icon"][type="image/svg+xml"]');
-  if (!link) {
-    link = document.createElement("link");
-    link.rel = "icon";
-    link.type = "image/svg+xml";
-    document.head.appendChild(link);
-  }
-  if (link.getAttribute("href") !== href) {
-    link.setAttribute("href", href);
-  }
+function replaceSvgFavicon(href) {
+  // Remove competing static PNG/ICO icon hints so Chromium/Firefox repaint the live SVG icon.
+  document.head
+    .querySelectorAll('link[rel="icon"][type="image/png"], link[rel="icon"][sizes="any"]')
+    .forEach((el) => el.remove());
+
+  const existing = document.head.querySelectorAll(
+    'link[rel="icon"][type="image/svg+xml"], link[rel="shortcut icon"]',
+  );
+  existing.forEach((el) => el.remove());
+
+  const link = document.createElement("link");
+  link.rel = "icon";
+  link.type = "image/svg+xml";
+  link.setAttribute("data-soraix-favicon", "dynamic");
+  link.href = href;
+  document.head.appendChild(link);
 }
 
 export function useDynamicFavicon() {
   useEffect(() => {
     if (typeof document === "undefined" || typeof window === "undefined") return;
 
-    // Ensure the initial favicon is always DISCOVERY on mount.
-    applyFavicon(FAVICON_SEQUENCE[0]);
-
-    const motionQuery = window.matchMedia?.("(prefers-reduced-motion: reduce)");
     let index = 0;
-    let timer = null;
+    replaceSvgFavicon(FAVICON_SEQUENCE[index]);
 
-    const stop = () => {
-      if (timer !== null) {
-        window.clearInterval(timer);
-        timer = null;
-      }
-    };
-
-    const start = () => {
-      stop();
-      if (motionQuery?.matches) {
-        index = 0;
-        applyFavicon(FAVICON_SEQUENCE[0]);
-        return;
-      }
-      timer = window.setInterval(() => {
-        index = (index + 1) % FAVICON_SEQUENCE.length;
-        applyFavicon(FAVICON_SEQUENCE[index]);
-      }, FAVICON_INTERVAL_MS);
-    };
-
-    start();
-    motionQuery?.addEventListener?.("change", start);
+    const timer = window.setInterval(() => {
+      index = (index + 1) % FAVICON_SEQUENCE.length;
+      replaceSvgFavicon(FAVICON_SEQUENCE[index]);
+    }, FAVICON_INTERVAL_MS);
 
     return () => {
-      stop();
-      motionQuery?.removeEventListener?.("change", start);
+      window.clearInterval(timer);
     };
   }, []);
 }
