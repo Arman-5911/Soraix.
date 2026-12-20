@@ -1,9 +1,11 @@
 # SoraiX Android
 
-## Release 1.5 (version code 6)
+## Release 1.6 (version code 7)
 
-- Added Android WebView lightweight rendering optimizations for the hidden dark theme (removes stacked blurs, SVG grain filter lag, and hover lifts while preserving the halftone texture and watermarks).
-- Upgraded the offline fallback screen with responsive safe-area layout.
+- Replaced default white Capacitor launcher icons and splash screens across all Android densities (`mdpi`–`xxxhdpi`, portrait & landscape) with the branded obsidian `#050B18` SoraiX Japanese crest (`空 / ソ`) and dark launch theme.
+- Upgraded `AndroidManifest.xml` to use adaptive `@mipmap/ic_launcher` and `@mipmap/ic_launcher_round` icons with `#050B18` adaptive background and Android 12+ splash crest.
+- Synced latest WebView mobile lag fixes (scroll background attachment, blend removal, tap-delay removal, overscroll containment, and disabled stacked blur/poster glow) in `MainActivity.java`.
+- Upgraded the offline fallback screen (`www/offline.html`) with inline SoraiX crest SVG and safe-area responsive styling.
 - Run `powershell -ExecutionPolicy Bypass -File ./build-release.ps1` on Windows to sign with your existing `.signing/soraix-release.jks` key (output: `artifacts/SoraiX.apk`), or `./build-debug.sh` on Linux/macOS to build `artifacts/SoraiX-debug.apk`.
 - App label: **SoraiX**. Release debugging and WebView remote debugging are disabled; HTTP/mixed content and Android cloud/device-transfer backup remain disabled.
 

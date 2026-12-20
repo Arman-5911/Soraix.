@@ -9,7 +9,7 @@
   },
   "android": {
     "allowMixedContent": false,
-    "backgroundColor": "#060910",
+    "backgroundColor": "#050B18",
     "webContentsDebuggingEnabled": false
   },
   "plugins": {

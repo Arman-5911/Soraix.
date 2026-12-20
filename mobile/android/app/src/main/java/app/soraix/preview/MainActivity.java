@@ -96,15 +96,21 @@ public class MainActivity extends BridgeActivity {
 
     private void applyAppRendering(WebView webView) {
         // App-only optimization: the deployed website and external iframes are untouched.
-        String css = "html[data-theme=glass] body{background:#060910!important;}"
-            + "html[data-theme=glass] :is(.header,.universe-header,.subnav,.modal-backdrop,.drawer,.drawer-modal,.glass-widget,.button,.icon-button,select,.subtitle-panel,.player-episode-controls button){backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}"
+        String css = "body{background-attachment:scroll!important;overflow-x:clip!important;}"
+            + "a,button,[role=button],.smooth-select-trigger,.smooth-select-option{touch-action:manipulation;-webkit-tap-highlight-color:transparent;}"
+            + ".smooth-select-menu,.drawer,.search-modal,.settings-panel,.episode-panel{overscroll-behavior:contain;}"
+            + "html[data-theme=glass] body{background:#060910!important;}"
+            + "html[data-theme=glass] :is(.header,.universe-header,.subnav,.modal-backdrop,.drawer,.drawer-modal,.glass-widget,.button,.icon-button,select,.smooth-select-menu,.subtitle-panel,.player-episode-controls button){backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}"
             + "html[data-theme=glass] :is(.icon-button,.soraix-brand,.glass-app-icon) svg{filter:none!important;}"
             + "html[data-theme=glass] :is(.anime-card,.universe-card):hover{transform:none!important;}"
             + "html[data-theme=glass] .soraix-letter-x{animation:none!important;}"
-            + "html[data-theme=soraix-dark] body::before{background-image:radial-gradient(rgba(244,242,238,0.03) 1px,transparent 1px)!important;background-size:18px 18px!important;}"
+            + "html[data-theme=soraix-dark] body{background-attachment:scroll!important;}"
+            + "html[data-theme=soraix-dark] body::before{background-image:radial-gradient(rgba(244,242,238,0.03) 1px,transparent 1px)!important;background-size:18px 18px!important;transform:translateZ(0);}"
+            + "html[data-theme=soraix-dark] body::after{mix-blend-mode:normal!important;transform:translateZ(0);}"
             + "html[data-theme=soraix-dark] :is(.header,.universe-header,.subnav,.drawer,.search-modal,.settings-panel,.episode-panel,.modal-backdrop,.drawer-modal,.smooth-select-menu,.reader-progress,.reader-toolbar,.subtitle-panel,.card-preview){backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}"
             + "html[data-theme=soraix-dark] :is(.soraix-brand .soraix-mark,.icon-button svg,.smooth-select-trigger svg){filter:none!important;}"
             + "html[data-theme=soraix-dark] :is(.anime-card,.universe-card):hover{transform:none!important;}"
+            + "html[data-theme=soraix-dark] .poster-wrap::after{display:none!important;}"
             + "html[data-theme=soraix-dark] :is(.anime-section,.universe-section){content-visibility:auto;contain-intrinsic-size:1px 360px;}"
             + ".watch-player-session:is(:fullscreen,.player-expanded){padding:0!important;margin:0!important;width:100vw!important;height:100dvh!important;}";
         webView.evaluateJavascript("(()=>{if(location.origin!=='https://soraix.vercel.app')return;let s=document.getElementById('soraix-android-rendering');if(!s){s=document.createElement('style');s.id='soraix-android-rendering';document.head.appendChild(s);}s.textContent=" + JSONObject.quote(css) + ";})()", null);
