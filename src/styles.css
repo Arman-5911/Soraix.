@@ -5583,6 +5583,45 @@ footer {
   opacity: 0.35;
   cursor: not-allowed;
 }
+.server-toolbar {
+  flex-direction: column;
+  align-items: stretch;
+  border-radius: 0;
+  border-top: 0;
+  gap: 10px;
+}
+.server-toolbar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.server-chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.server-chip-list button {
+  padding: 6px 12px;
+  border: 1px solid #ffffff1c;
+  border-radius: 6px;
+  background: #201c2b;
+  color: #d8d1e6;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+.server-chip-list button:hover {
+  background: #2b253a;
+  border-color: #b99aef66;
+}
+.server-chip-list button.active {
+  background: #b99aef;
+  border-color: #b99aef;
+  color: #171021;
+}
 .stream-credit {
   color: #898391;
   font-size: 12px;

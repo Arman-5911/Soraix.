@@ -18,6 +18,10 @@ const EXTERNAL_PLAYER_ORIGINS = new Set([
   "https://vidlink.pro",
   "https://vidnest.fun",
   "https://ravok.buzz",
+  "https://embed.vidrift.net",
+  "https://embed.vidrift.in",
+  "https://player.videasy.org",
+  "https://zokoanime.video",
 ]);
 
 const getOrigin = (value) => {
@@ -232,34 +236,68 @@ export default function DirectEpisode({
           ))}
         </div>
       </div>
+      {available && live.loading && !live.data?.media && (
+        <div className="stream-toolbar server-toolbar" role="status">
+          <small>Loading {audioLabel(language)} servers…</small>
+        </div>
+      )}
       {!!live.data?.media && (
-        <div className="stream-toolbar">
-          <label>
-            Playback server{" "}
-            <select
-              aria-label={language === "sub" ? "SUB server" : "Dub server"}
-              value={embedded || "native"}
-              onChange={(e) => selectServer(e.target.value)}
-            >
-              <option
-                value="native"
-                disabled={!live.data.media.sources?.length}
+        <div className="stream-toolbar server-toolbar">
+          <div className="server-toolbar-head">
+            <label>
+              Playback server{" "}
+              <select
+                aria-label={language === "sub" ? "SUB server" : "Dub server"}
+                value={embedded || "native"}
+                onChange={(e) => selectServer(e.target.value)}
               >
-                SoraiX native player
-                {!live.data.media.sources?.length ? " (unavailable)" : ""}
-              </option>
-              {(live.data.media.servers || []).map((s) => (
-                <option key={s.url} value={s.url}>
-                  {s.name} · external player
+                <option
+                  value="native"
+                  disabled={!live.data.media.sources?.length}
+                >
+                  SoraiX native player
+                  {!live.data.media.sources?.length ? " (unavailable)" : ""}
                 </option>
-              ))}
-            </select>
-          </label>
-          <small role="status">
-            {live.data.media.servers?.length
-              ? `${audioLabel(language)} · ${live.data.media.servers.length} server${live.data.media.servers.length === 1 ? "" : "s"} available`
-              : "Only the native source is currently available for this episode."}
-          </small>
+                {(live.data.media.servers || []).map((s) => (
+                  <option key={s.url} value={s.url}>
+                    {s.name} · external player
+                  </option>
+                ))}
+              </select>
+            </label>
+            <small role="status">
+              {live.data.media.servers?.length
+                ? `${audioLabel(language)} · ${(live.data.media.sources?.length ? 1 : 0) + live.data.media.servers.length} server${(live.data.media.sources?.length ? 1 : 0) + live.data.media.servers.length === 1 ? "" : "s"} available`
+                : "Only the native source is currently available for this episode."}
+            </small>
+          </div>
+          <div
+            className="server-chip-list"
+            role="group"
+            aria-label={`${audioLabel(language)} servers`}
+          >
+            {!!live.data.media.sources?.length && (
+              <button
+                type="button"
+                className={!embedded ? "active" : ""}
+                aria-pressed={!embedded}
+                onClick={() => selectServer("native")}
+              >
+                Native {audioLabel(language)} HLS
+              </button>
+            )}
+            {(live.data.media.servers || []).map((s) => (
+              <button
+                key={s.url}
+                type="button"
+                className={embedded === s.url ? "active" : ""}
+                aria-pressed={embedded === s.url}
+                onClick={() => selectServer(s.url)}
+              >
+                {s.name}
+              </button>
+            ))}
+          </div>
         </div>
       )}
       {fallbackNotice?.key === serverKey && embedded && (

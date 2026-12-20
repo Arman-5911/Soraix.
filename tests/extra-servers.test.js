@@ -12,12 +12,20 @@ test("resolveExtraServers builds verified free SUB, English DUB, and Hindi DUB s
   assert.ok(sub.some((s) => s.url === "https://vidlink.pro/anime/52991/1/sub"));
   assert.ok(sub.some((s) => s.url === "https://vidnest.fun/anime/154587/1/sub"));
   assert.ok(sub.some((s) => s.url === "https://vidnest.fun/animepahe/154587/1/sub"));
+  assert.ok(sub.some((s) => s.url === "https://embed.vidrift.net/embed/anilist/154587/1"));
+  assert.ok(sub.some((s) => s.url === "https://embed.vidrift.in/embed/anilist/154587/1"));
+  assert.ok(sub.some((s) => s.url === "https://player.videasy.org/anime/154587/1"));
+  assert.ok(sub.some((s) => s.url === "https://zokoanime.video/stream/mal/52991/1/sub"));
 
   const dub = await resolveExtraServers("52991", 2, "dub", 154587);
   assert.ok(dub.some((s) => s.url === "https://megaplay.buzz/stream/mal/52991/2/dub"));
   assert.ok(dub.some((s) => s.url === "https://vidlink.pro/anime/52991/2/dub?fallback=true"));
   assert.ok(dub.some((s) => s.url === "https://vidnest.fun/anime/154587/2/dub"));
   assert.ok(dub.some((s) => s.url === "https://vidnest.fun/animepahe/154587/2/dub"));
+  assert.ok(dub.some((s) => s.url === "https://embed.vidrift.net/embed/anilist/154587/2?dub=1"));
+  assert.ok(dub.some((s) => s.url === "https://embed.vidrift.in/embed/anilist/154587/2?dub=1"));
+  assert.ok(dub.some((s) => s.url === "https://player.videasy.org/anime/154587/2?dub=true"));
+  assert.ok(dub.some((s) => s.url === "https://zokoanime.video/stream/mal/52991/2/dub"));
   assert.ok(dub.some((s) => s.url.startsWith("https://ani.pm/embed/ani/154587/2/dub?")));
   assert.ok(
     dub.findIndex((s) => s.url.includes("megaplay.buzz")) <

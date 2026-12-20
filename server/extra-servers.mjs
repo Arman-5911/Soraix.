@@ -87,6 +87,32 @@ export async function resolveExtraServers(
       url: `https://vidnest.fun/animepahe/${anilistId}/${ep}/${language}`,
       protocol: "embed",
     });
+    servers.push({
+      name: `VidRift · ${label}`,
+      url: `https://embed.vidrift.net/embed/anilist/${anilistId}/${ep}${language === "dub" ? "?dub=1" : ""}`,
+      protocol: "embed",
+    });
+    servers.push({
+      name: `VidRift Mirror · ${label}`,
+      url: `https://embed.vidrift.in/embed/anilist/${anilistId}/${ep}${language === "dub" ? "?dub=1" : ""}`,
+      protocol: "embed",
+    });
+    servers.push({
+      name: `Videasy · ${label}`,
+      url: `https://player.videasy.org/anime/${anilistId}/${ep}${language === "dub" ? "?dub=true" : ""}`,
+      protocol: "embed",
+    });
+  }
+
+  if (malId) {
+    servers.push({
+      name: `Zokoanime · ${label}`,
+      url: `https://zokoanime.video/stream/mal/${malId}/${ep}/${language}`,
+      protocol: "embed",
+    });
+  }
+
+  if (anilistId) {
     const anipmBase = `https://ani.pm/embed/ani/${anilistId}/${ep}/${language}?autonext=0&episodes=0&subtitles=en`;
     servers.push({
       name: `Ani.pm · ${label}`,
