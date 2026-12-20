@@ -1,1 +1,53 @@
-<svg class="soraix-mark" viewBox="0 0 64 64" width="44" height="44" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="_r_0_" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#dbf8ff"></stop><stop offset=".45" stop-color="#72d5ff"></stop><stop offset="1" stop-color="#6276ff"></stop></linearGradient><linearGradient id="_r_0_-tile" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#52647d"></stop><stop offset=".35" stop-color="#1d2c40"></stop><stop offset=".7" stop-color="#080f1c"></stop><stop offset="1" stop-color="#263c54"></stop></linearGradient><linearGradient id="_r_0_-shine" x1="0" y1="0" x2=".3" y2="1"><stop stop-color="#ffffff" stop-opacity=".58"></stop><stop offset="1" stop-color="#e5f6ff" stop-opacity="0"></stop></linearGradient><linearGradient id="_r_0_-sweep"><stop stop-color="#fff" stop-opacity="0"></stop><stop offset=".5" stop-color="#fff" stop-opacity=".55"></stop><stop offset="1" stop-color="#fff" stop-opacity="0"></stop></linearGradient><clipPath id="_r_0_-clip"><rect x="2" y="2" width="60" height="60" rx="19"></rect></clipPath></defs><rect x="1" y="1" width="62" height="62" rx="20" fill="url(#_r_0_-tile)" stroke="#dbf8ff" stroke-opacity=".55"></rect><rect x="3" y="3" width="58" height="58" rx="18" fill="none" stroke="#72d5ff" stroke-opacity=".18"></rect><path d="M7 23C7 10 13 5 26 5h12c12 0 18 6 19 14-13 11-31 14-50 4Z" fill="url(#_r_0_-shine)"></path><g transform="translate(0 2)" opacity=".55"><path d="M11 15c16-4 22 12 28 22 5 8 9 10 16 10-15 9-24-5-31-17-4-7-7-12-13-15ZM49 10c-1 13-7 18-16 26-8 7-14 11-18 19 0-14 6-23 16-31 7-5 13-8 18-14Z" fill="#030711"></path></g><path d="M11 15c16-4 22 12 28 22 5 8 9 10 16 10-15 9-24-5-31-17-4-7-7-12-13-15Z" fill="url(#_r_0_)"></path><path d="M49 10c-1 13-7 18-16 26-8 7-14 11-18 19 0-14 6-23 16-31 7-5 13-8 18-14Z" fill="url(#_r_0_)"></path><path d="M19 17c8 3 12 12 16 19" fill="none" stroke="#dbf8ff" stroke-width="1.3" stroke-linecap="round"></path><path d="M46 15c-4 9-15 14-22 24" fill="none" stroke="#f1fbff" stroke-opacity=".8" stroke-width="1.2" stroke-linecap="round"></path><path d="M8 18C9 10 15 6 23 6M41 58c9 0 15-5 17-12" fill="none" stroke="#e7f6ff" stroke-opacity=".65" stroke-linecap="round"></path><path d="m49 17 1.5 4.5L55 23l-4.5 1.5L49 29l-1.5-4.5L43 23l4.5-1.5L49 17Z" fill="#dbf8ff"></path></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="SoraiX Sky S Logo">
+  <defs>
+    <linearGradient id="skys-upper-main" x1="12" y1="8" x2="54" y2="34" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#F4F8FF"/>
+      <stop offset="0.46" stop-color="#35D9FF"/>
+      <stop offset="1" stop-color="#1769FF"/>
+    </linearGradient>
+    <linearGradient id="skys-upper-facet" x1="14" y1="10" x2="50" y2="18" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#F4F8FF"/>
+      <stop offset="1" stop-color="#35D9FF"/>
+    </linearGradient>
+    <linearGradient id="skys-lower-main" x1="52" y1="56" x2="10" y2="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#35D9FF"/>
+      <stop offset="0.44" stop-color="#1769FF"/>
+      <stop offset="1" stop-color="#0B1530"/>
+    </linearGradient>
+    <linearGradient id="skys-lower-facet" x1="16" y1="48" x2="50" y2="42" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1769FF"/>
+      <stop offset="0.65" stop-color="#35D9FF"/>
+      <stop offset="1" stop-color="#F4F8FF"/>
+    </linearGradient>
+    <linearGradient id="skys-slash" x1="18" y1="22" x2="46" y2="42" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#F4F8FF" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#35D9FF"/>
+      <stop offset="1" stop-color="#F4F8FF" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Upper cosmic S blade (symmetrical to lower) -->
+  <path d="M51 9H22.5L11 20.5L23.5 31H41.5L34.5 23.5H23.2L26.8 18.2H45.2L51 9Z" fill="url(#skys-upper-main)"/>
+  <!-- Upper silver metallic bevel -->
+  <path d="M51 9H22.5L14.5 17H26.4L26.8 18.2H45.2L51 9Z" fill="url(#skys-upper-facet)" opacity="0.9"/>
+  <!-- Upper deep blue underside edge -->
+  <path d="M11 20.5L23.5 31H41.5L37.8 27H24.6L16 19.5L11 20.5Z" fill="#0B1530" opacity="0.55"/>
+
+  <!-- Lower cosmic S blade (precision 180-degree twin) -->
+  <path d="M13 55H41.5L53 43.5L40.5 33H22.5L29.5 40.5H40.8L37.2 45.8H18.8L13 55Z" fill="url(#skys-lower-main)"/>
+  <!-- Lower electric-to-cyan kinetic highlight -->
+  <path d="M13 55H41.5L49.5 47H37.6L37.2 45.8H18.8L13 55Z" fill="url(#skys-lower-facet)" opacity="0.95"/>
+  <!-- Lower shadow bevel -->
+  <path d="M53 43.5L40.5 33H22.5L26.2 37H39.4L48 44.5L53 43.5Z" fill="#050B18" opacity="0.45"/>
+
+  <!-- Crisp razor edge accents -->
+  <path d="M49.2 10.2H23L13.2 20L24.2 29.5" stroke="#F4F8FF" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.92"/>
+  <path d="M14.8 53.8H41L50.8 44L39.8 34.5" stroke="#35D9FF" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.92"/>
+
+  <!-- Subtle diagonal dimensional energy seam -->
+  <line x1="20" y1="32" x2="44" y2="32" stroke="url(#skys-slash)" stroke-width="1.4" stroke-linecap="round"/>
+
+  <!-- Minimal anime velocity spark -->
+  <path d="M52 12L53.4 15.2L56.6 16.6L53.4 18L52 21.2L50.6 18L47.4 16.6L50.6 15.2L52 12Z" fill="#F4F8FF"/>
+  <path d="M12 42.5L13 44.7L15.2 45.7L13 46.7L12 48.9L11 46.7L8.8 45.7L11 44.7L12 42.5Z" fill="#35D9FF"/>
+</svg>

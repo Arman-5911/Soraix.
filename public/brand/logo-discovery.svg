@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="SoraiX Discovery Logo">
+  <defs>
+    <linearGradient id="disc-light" x1="32" y1="4" x2="10" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#F4F8FF"/>
+      <stop offset="0.55" stop-color="#35D9FF"/>
+      <stop offset="1" stop-color="#1769FF"/>
+    </linearGradient>
+    <linearGradient id="disc-deep" x1="32" y1="8" x2="54" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1769FF"/>
+      <stop offset="0.65" stop-color="#0B1530"/>
+      <stop offset="1" stop-color="#050B18"/>
+    </linearGradient>
+    <linearGradient id="disc-cyan" x1="6" y1="32" x2="58" y2="32" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#35D9FF"/>
+      <stop offset="0.5" stop-color="#F4F8FF"/>
+      <stop offset="1" stop-color="#1769FF"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Orbital discovery arcs -->
+  <path d="M13.5 21.5A22 22 0 0 1 42.5 11.8" stroke="#35D9FF" stroke-width="1.5" stroke-linecap="round" opacity="0.88"/>
+  <path d="M50.5 42.5A22 22 0 0 1 21.5 52.2" stroke="#1769FF" stroke-width="1.5" stroke-linecap="round" opacity="0.92"/>
+  <circle cx="46.5" cy="14.5" r="2" fill="#F4F8FF"/>
+  <circle cx="17.5" cy="49.5" r="1.6" fill="#35D9FF"/>
+
+  <!-- Subtle diagonal secondary crystal spikes -->
+  <path d="M32 23.5L40.5 23.5L40.5 32L40.5 40.5L32 40.5L23.5 40.5L23.5 32L23.5 23.5Z" fill="#0B1530" opacity="0.6" transform="rotate(45 32 32)"/>
+  <path d="M32 16L36.2 27.8L48 32L36.2 36.2L32 48L27.8 36.2L16 32L27.8 27.8L32 16Z" fill="#050B18" opacity="0.4" transform="rotate(45 32 32)"/>
+
+  <!-- 8-facet crystalline four-point star -->
+  <!-- North spire -->
+  <polygon points="32,5 32,32 24.4,24.4" fill="#F4F8FF"/>
+  <polygon points="32,5 39.6,24.4 32,32" fill="#35D9FF"/>
+  <!-- East spire -->
+  <polygon points="59,32 32,32 39.6,24.4" fill="#F4F8FF"/>
+  <polygon points="59,32 39.6,39.6 32,32" fill="#1769FF"/>
+  <!-- South spire -->
+  <polygon points="32,59 32,32 39.6,39.6" fill="url(#disc-deep)"/>
+  <polygon points="32,59 24.4,39.6 32,32" fill="#1769FF"/>
+  <!-- West spire -->
+  <polygon points="5,32 32,32 24.4,39.6" fill="url(#disc-light)"/>
+  <polygon points="5,32 24.4,24.4 32,32" fill="#35D9FF"/>
+
+  <!-- Outer precision edge wireframe -->
+  <path d="M32 5L39.6 24.4L59 32L39.6 39.6L32 59L24.4 39.6L5 32L24.4 24.4L32 5Z" stroke="url(#disc-cyan)" stroke-width="1.2" stroke-linejoin="round"/>
+
+  <!-- Central faceted core diamond -->
+  <polygon points="32,25.5 38.5,32 32,38.5 25.5,32" fill="#050B18" stroke="#F4F8FF" stroke-width="1.15"/>
+  <polygon points="32,28.2 35.8,32 32,35.8 28.2,32" fill="#35D9FF"/>
+  <polygon points="32,29.5 34.5,32 32,34.5 29.5,32" fill="#F4F8FF"/>
+</svg>

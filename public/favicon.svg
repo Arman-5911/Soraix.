@@ -1,1 +1,51 @@
-<svg class="soraix-mark" viewBox="0 0 64 64" width="44" height="44" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="_r_0_" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#dbf8ff"></stop><stop offset=".45" stop-color="#72d5ff"></stop><stop offset="1" stop-color="#6276ff"></stop></linearGradient><linearGradient id="_r_0_-tile" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#52647d"></stop><stop offset=".35" stop-color="#1d2c40"></stop><stop offset=".7" stop-color="#080f1c"></stop><stop offset="1" stop-color="#263c54"></stop></linearGradient><linearGradient id="_r_0_-shine" x1="0" y1="0" x2=".3" y2="1"><stop stop-color="#ffffff" stop-opacity=".58"></stop><stop offset="1" stop-color="#e5f6ff" stop-opacity="0"></stop></linearGradient><linearGradient id="_r_0_-sweep"><stop stop-color="#fff" stop-opacity="0"></stop><stop offset=".5" stop-color="#fff" stop-opacity=".55"></stop><stop offset="1" stop-color="#fff" stop-opacity="0"></stop></linearGradient><clipPath id="_r_0_-clip"><rect x="2" y="2" width="60" height="60" rx="19"></rect></clipPath></defs><rect x="1" y="1" width="62" height="62" rx="20" fill="url(#_r_0_-tile)" stroke="#dbf8ff" stroke-opacity=".55"></rect><rect x="3" y="3" width="58" height="58" rx="18" fill="none" stroke="#72d5ff" stroke-opacity=".18"></rect><path d="M7 23C7 10 13 5 26 5h12c12 0 18 6 19 14-13 11-31 14-50 4Z" fill="url(#_r_0_-shine)"></path><g transform="translate(0 2)" opacity=".55"><path d="M11 15c16-4 22 12 28 22 5 8 9 10 16 10-15 9-24-5-31-17-4-7-7-12-13-15ZM49 10c-1 13-7 18-16 26-8 7-14 11-18 19 0-14 6-23 16-31 7-5 13-8 18-14Z" fill="#030711"></path></g><path d="M11 15c16-4 22 12 28 22 5 8 9 10 16 10-15 9-24-5-31-17-4-7-7-12-13-15Z" fill="url(#_r_0_)"></path><path d="M49 10c-1 13-7 18-16 26-8 7-14 11-18 19 0-14 6-23 16-31 7-5 13-8 18-14Z" fill="url(#_r_0_)"></path><path d="M19 17c8 3 12 12 16 19" fill="none" stroke="#dbf8ff" stroke-width="1.3" stroke-linecap="round"></path><path d="M46 15c-4 9-15 14-22 24" fill="none" stroke="#f1fbff" stroke-opacity=".8" stroke-width="1.2" stroke-linecap="round"></path><path d="M8 18C9 10 15 6 23 6M41 58c9 0 15-5 17-12" fill="none" stroke="#e7f6ff" stroke-opacity=".65" stroke-linecap="round"></path><path d="m49 17 1.5 4.5L55 23l-4.5 1.5L49 29l-1.5-4.5L43 23l4.5-1.5L49 17Z" fill="#dbf8ff"></path></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="SoraiX Discovery Logo">
+  <defs>
+    <linearGradient id="disc-light" x1="32" y1="4" x2="10" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#F4F8FF"/>
+      <stop offset="0.55" stop-color="#35D9FF"/>
+      <stop offset="1" stop-color="#1769FF"/>
+    </linearGradient>
+    <linearGradient id="disc-deep" x1="32" y1="8" x2="54" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1769FF"/>
+      <stop offset="0.65" stop-color="#0B1530"/>
+      <stop offset="1" stop-color="#050B18"/>
+    </linearGradient>
+    <linearGradient id="disc-cyan" x1="6" y1="32" x2="58" y2="32" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#35D9FF"/>
+      <stop offset="0.5" stop-color="#F4F8FF"/>
+      <stop offset="1" stop-color="#1769FF"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Orbital discovery arcs -->
+  <path d="M13.5 21.5A22 22 0 0 1 42.5 11.8" stroke="#35D9FF" stroke-width="1.5" stroke-linecap="round" opacity="0.88"/>
+  <path d="M50.5 42.5A22 22 0 0 1 21.5 52.2" stroke="#1769FF" stroke-width="1.5" stroke-linecap="round" opacity="0.92"/>
+  <circle cx="46.5" cy="14.5" r="2" fill="#F4F8FF"/>
+  <circle cx="17.5" cy="49.5" r="1.6" fill="#35D9FF"/>
+
+  <!-- Subtle diagonal secondary crystal spikes -->
+  <path d="M32 23.5L40.5 23.5L40.5 32L40.5 40.5L32 40.5L23.5 40.5L23.5 32L23.5 23.5Z" fill="#0B1530" opacity="0.6" transform="rotate(45 32 32)"/>
+  <path d="M32 16L36.2 27.8L48 32L36.2 36.2L32 48L27.8 36.2L16 32L27.8 27.8L32 16Z" fill="#050B18" opacity="0.4" transform="rotate(45 32 32)"/>
+
+  <!-- 8-facet crystalline four-point star -->
+  <!-- North spire -->
+  <polygon points="32,5 32,32 24.4,24.4" fill="#F4F8FF"/>
+  <polygon points="32,5 39.6,24.4 32,32" fill="#35D9FF"/>
+  <!-- East spire -->
+  <polygon points="59,32 32,32 39.6,24.4" fill="#F4F8FF"/>
+  <polygon points="59,32 39.6,39.6 32,32" fill="#1769FF"/>
+  <!-- South spire -->
+  <polygon points="32,59 32,32 39.6,39.6" fill="url(#disc-deep)"/>
+  <polygon points="32,59 24.4,39.6 32,32" fill="#1769FF"/>
+  <!-- West spire -->
+  <polygon points="5,32 32,32 24.4,39.6" fill="url(#disc-light)"/>
+  <polygon points="5,32 24.4,24.4 32,32" fill="#35D9FF"/>
+
+  <!-- Outer precision edge wireframe -->
+  <path d="M32 5L39.6 24.4L59 32L39.6 39.6L32 59L24.4 39.6L5 32L24.4 24.4L32 5Z" stroke="url(#disc-cyan)" stroke-width="1.2" stroke-linejoin="round"/>
+
+  <!-- Central faceted core diamond -->
+  <polygon points="32,25.5 38.5,32 32,38.5 25.5,32" fill="#050B18" stroke="#F4F8FF" stroke-width="1.15"/>
+  <polygon points="32,28.2 35.8,32 32,35.8 28.2,32" fill="#35D9FF"/>
+  <polygon points="32,29.5 34.5,32 32,34.5 29.5,32" fill="#F4F8FF"/>
+</svg>

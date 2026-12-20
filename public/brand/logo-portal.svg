@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="SoraiX Portal Logo">
+  <defs>
+    <linearGradient id="portal-moon" x1="16" y1="8" x2="48" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#F4F8FF"/>
+      <stop offset="0.48" stop-color="#35D9FF"/>
+      <stop offset="1" stop-color="#1769FF"/>
+    </linearGradient>
+    <linearGradient id="portal-gate" x1="10" y1="18" x2="54" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#F4F8FF"/>
+      <stop offset="0.42" stop-color="#35D9FF"/>
+      <stop offset="1" stop-color="#1769FF"/>
+    </linearGradient>
+    <linearGradient id="portal-pillar" x1="32" y1="22" x2="32" y2="57" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#35D9FF"/>
+      <stop offset="0.52" stop-color="#1769FF"/>
+      <stop offset="1" stop-color="#0B1530"/>
+    </linearGradient>
+    <radialGradient id="portal-void" cx="50%" cy="54%" r="50%">
+      <stop offset="0" stop-color="#35D9FF" stop-opacity="0.82"/>
+      <stop offset="0.38" stop-color="#1769FF" stop-opacity="0.62"/>
+      <stop offset="0.78" stop-color="#0B1530" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#050B18"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Dimensional blue moon halo behind gateway -->
+  <circle cx="32" cy="28" r="20" stroke="#1769FF" stroke-width="2" stroke-opacity="0.42"/>
+  <path d="M40.5 11.4A19 19 0 1 0 47.4 39.2A14.5 14.5 0 1 1 40.5 11.4Z" fill="url(#portal-moon)"/>
+
+  <!-- Dimensional portal chamber -->
+  <path d="M21 31H43V54.5C43 55.6 42.1 56.5 41 56.5H23C21.9 56.5 21 55.6 21 54.5V31Z" fill="url(#portal-void)"/>
+
+  <!-- Gateway energy horizon rings -->
+  <ellipse cx="32" cy="43" rx="8.6" ry="11.2" stroke="#35D9FF" stroke-width="1.3" stroke-opacity="0.78"/>
+  <ellipse cx="32" cy="43" rx="4.4" ry="8.4" stroke="#F4F8FF" stroke-width="1.1" stroke-opacity="0.86"/>
+  <line x1="32" y1="31.5" x2="32" y2="54.5" stroke="#F4F8FF" stroke-width="1" stroke-opacity="0.52"/>
+
+  <!-- Futuristic Japanese torii upper lintel (kasagi) -->
+  <path d="M6.5 18.2C14.8 20.8 23.2 21.8 32 21.8C40.8 21.8 49.2 20.8 57.5 18.2L55.2 23.5C47.5 25.4 39.8 26.2 32 26.2C24.2 26.2 16.5 25.4 8.8 23.5L6.5 18.2Z" fill="url(#portal-gate)"/>
+  <path d="M8.5 19.3C16.2 21.5 24 22.4 32 22.4C40 22.4 47.8 21.5 55.5 19.3" stroke="#F4F8FF" stroke-width="1.25" stroke-linecap="round"/>
+
+  <!-- Secondary crossbeam (nuki) -->
+  <rect x="13" y="29" width="38" height="4.2" rx="1.6" fill="#0B1530" stroke="#35D9FF" stroke-width="1.25"/>
+
+  <!-- Central keystone tablet (gakuzuka) -->
+  <rect x="29.4" y="24.2" width="5.2" height="7" rx="1.1" fill="#F4F8FF"/>
+  <rect x="30.8" y="25.8" width="2.4" height="3.8" rx="0.5" fill="#1769FF"/>
+
+  <!-- Tapering gateway pillars -->
+  <path d="M17.2 24.4H22.2L21 56.5H15.6L17.2 24.4Z" fill="url(#portal-pillar)"/>
+  <path d="M41.8 24.4H46.8L48.4 56.5H43L41.8 24.4Z" fill="url(#portal-pillar)"/>
+
+  <!-- Pillar bases & silver edge highlights -->
+  <path d="M14 55.5H22.5M41.5 55.5H50" stroke="#F4F8FF" stroke-width="2" stroke-linecap="round"/>
+  <line x1="18.2" y1="26" x2="17" y2="54" stroke="#F4F8FF" stroke-width="0.9" stroke-opacity="0.7"/>
+  <line x1="45.8" y1="26" x2="47" y2="54" stroke="#35D9FF" stroke-width="0.9" stroke-opacity="0.78"/>
+
+  <!-- Distant star dot inside moon arc -->
+  <circle cx="48" cy="14" r="1.5" fill="#F4F8FF"/>
+</svg>
