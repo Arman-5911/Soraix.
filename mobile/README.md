@@ -1,11 +1,13 @@
 # SoraiX Android
 
-## Release 1.4 (version code 5)
+## Release 1.5 (version code 6)
 
-Run `powershell -ExecutionPolicy Bypass -File ./build-release.ps1` in this directory.
-Output: `artifacts/SoraiX.apk`. App label: **SoraiX**. Release debugging and WebView remote debugging are disabled; HTTP/mixed content and Android cloud/device-transfer backup remain disabled.
+- Added Android WebView lightweight rendering optimizations for the hidden dark theme (removes stacked blurs, SVG grain filter lag, and hover lifts while preserving the halftone texture and watermarks).
+- Upgraded the offline fallback screen with responsive safe-area layout.
+- Run `powershell -ExecutionPolicy Bypass -File ./build-release.ps1` on Windows to sign with your existing `.signing/soraix-release.jks` key (output: `artifacts/SoraiX.apk`), or `./build-debug.sh` on Linux/macOS to build `artifacts/SoraiX-debug.apk`.
+- App label: **SoraiX**. Release debugging and WebView remote debugging are disabled; HTTP/mixed content and Android cloud/device-transfer backup remain disabled.
 
-The internal application ID stays `app.soraix.preview` to preserve the existing identifier; it is not the user-facing name. This release uses a new private signing key instead of the old debug certificate. Android will not update the old debug installation in place: record/export any important local progress before uninstalling it. Do not uninstall automatically. Future releases must reuse the same release key.
+The internal application ID stays `app.soraix.preview` to preserve the existing identifier; it is not the user-facing name. This release reuses the private signing key instead of the old debug certificate when built with `build-release.ps1`. Android will not update a debug installation with a release-signed APK (or vice versa) in place: export any important local progress first. Do not uninstall automatically. Future release builds must reuse the same release key.
 
 Signing files live in ignored `.signing/`. The password is protected by Windows DPAPI for the current Windows user. Keep a secure backup of the signing key and recoverable credentials: copying only the DPAPI file to another computer/user is not sufficient. Never commit or distribute these files. The build reads passwords from environment variables, not source or command-line arguments, and clears the signing-password variable afterwards.
 

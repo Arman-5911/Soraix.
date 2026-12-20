@@ -1,1 +1,54 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SoraiX is offline</title></head><body style="margin:0;background:#060910;color:#eef5ff;font-family:system-ui;padding:40px 24px;text-align:center"><h1>SoraiX</h1><p>Could not connect. Check your internet connection and try again.</p><a href="https://soraix.vercel.app" style="display:inline-block;padding:14px 24px;background:#b6dbff;color:#081421;border-radius:16px;text-decoration:none">Try again</a></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>SoraiX is offline</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      padding: max(32px, env(safe-area-inset-top)) 24px max(32px, env(safe-area-inset-bottom));
+      background:
+        radial-gradient(ellipse 70% 45% at 50% 0%, rgba(114, 213, 255, 0.12), transparent 65%),
+        #060910;
+      color: #eef5ff;
+      font-family: system-ui, -apple-system, sans-serif;
+      text-align: center;
+    }
+    .card {
+      width: min(100%, 360px);
+      padding: 28px 22px;
+      border-radius: 16px;
+      background: rgba(16, 23, 37, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    h1 { margin: 0 0 10px; font-size: 26px; letter-spacing: -0.03em; }
+    p { margin: 0 0 22px; color: #b5c3d9; line-height: 1.5; font-size: 14px; }
+    a {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 0 24px;
+      border-radius: 12px;
+      background: #72d5ff;
+      color: #060910;
+      font-weight: 700;
+      font-size: 14px;
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>SoraiX</h1>
+    <p>Could not connect right now. Check your internet connection and try again.</p>
+    <a href="https://soraix.vercel.app">Try again</a>
+  </main>
+</body>
+</html>

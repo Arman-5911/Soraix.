@@ -1,6 +1,11 @@
 User-agent: *
 Allow: /
+Disallow: /api/
 Disallow: /watch/
+Disallow: /read/
 Disallow: /history
 Disallow: /watchlist
-Sitemap: https://your-soraix-domain.example/sitemap.xml
+Disallow: /search
+Disallow: /filter
+
+Sitemap: https://soraix.vercel.app/sitemap.xml

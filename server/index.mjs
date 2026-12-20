@@ -57,6 +57,8 @@ const types = {
   ".xml": "application/xml",
   ".txt": "text/plain",
   ".woff2": "font/woff2",
+  ".ico": "image/x-icon",
+  ".webmanifest": "application/manifest+json",
 };
 const server = http.createServer(async (req, res) => {
   applySecurityHeaders(res);

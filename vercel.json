@@ -81,11 +81,11 @@
     },
     {
       "source": "/recently-updated",
-      "destination": "/spa.html"
+      "destination": "/recently-updated/index.html"
     },
     {
       "source": "/recently-added",
-      "destination": "/spa.html"
+      "destination": "/recently-added/index.html"
     },
     {
       "source": "/completed",
@@ -101,27 +101,27 @@
     },
     {
       "source": "/ova",
-      "destination": "/spa.html"
+      "destination": "/ova/index.html"
     },
     {
       "source": "/ona",
-      "destination": "/spa.html"
+      "destination": "/ona/index.html"
     },
     {
       "source": "/specials",
-      "destination": "/spa.html"
+      "destination": "/specials/index.html"
     },
     {
       "source": "/most-favorite",
-      "destination": "/spa.html"
+      "destination": "/most-favorite/index.html"
     },
     {
       "source": "/new-releases",
-      "destination": "/spa.html"
+      "destination": "/new-releases/index.html"
     },
     {
       "source": "/watchable",
-      "destination": "/spa.html"
+      "destination": "/watchable/index.html"
     },
     {
       "source": "/read-listen",
@@ -141,23 +141,23 @@
     },
     {
       "source": "/about",
-      "destination": "/spa.html"
+      "destination": "/about/index.html"
     },
     {
       "source": "/contact",
-      "destination": "/spa.html"
+      "destination": "/contact/index.html"
     },
     {
       "source": "/privacy",
-      "destination": "/spa.html"
+      "destination": "/privacy/index.html"
     },
     {
       "source": "/copyright",
-      "destination": "/spa.html"
+      "destination": "/copyright/index.html"
     },
     {
       "source": "/terms",
-      "destination": "/spa.html"
+      "destination": "/terms/index.html"
     },
     {
       "source": "/genre/:genre",

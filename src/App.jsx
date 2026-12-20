@@ -5,8 +5,20 @@ import { getAnimeDetails } from "./services/catalog";
 import { useAnime } from "./services/live";
 import { READ_LISTEN_ENABLED } from "./features";
 import ComingSoon from "./ComingSoon";
-import { pageDescription } from "./pageMetadata";
-import { useUniverse, modeBrand } from "./contentMode";
+import {
+  SITE_NAME,
+  OG_IMAGE_WIDTH,
+  OG_IMAGE_HEIGHT,
+  OG_IMAGE_TYPE,
+  OG_IMAGE_ALT,
+  resolveOgImageUrl,
+  pageDescription,
+  getPageTitle,
+  getPageKeywords,
+  getRobotsContent,
+  buildStructuredData,
+} from "./pageMetadata";
+import { useUniverse } from "./contentMode";
 import { useDynamicFavicon } from "./useDynamicFavicon";
 import { useApp } from "./store";
 const UniverseHeader = lazy(() => import("./universe").then(m => ({ default: m.UniverseHeader })));
@@ -59,6 +71,88 @@ export default function App() {
     if (overview && slot && overview.parentElement !== slot) slot.append(overview);
   }, []);
   useEffect(() => {
+    const origin = window.location.origin;
+    const pathname = location.pathname;
+    const canonicalUrl = `${origin}${pathname}`;
+    const a = slug
+      ? liveAnime.data?.anime || getAnimeDetails(slug)
+      : null;
+    const animeTitle = a?.title?.english || a?.title?.romaji || "";
+    const isMovie = a?.type === "Movie";
+    const pageTitle = a && animeTitle
+      ? `${animeTitle} — ${pathname.startsWith("/watch/") ? "Watch" : "Details"} | ${SITE_NAME}`
+      : getPageTitle(pathname, mode);
+    document.title = pageTitle;
+
+    const cleanDesc = (a?.description || "").replace(/\s+/g, " ").trim();
+    const description = cleanDesc
+      ? cleanDesc.length > 158
+        ? cleanDesc.slice(0, 155).trimEnd() + "…"
+        : cleanDesc
+      : pageDescription(pathname, mode);
+
+    const dynamicImage = a?.banner || a?.poster || null;
+    const hasCustomImage = Boolean(dynamicImage && /^https:\/\//i.test(dynamicImage));
+    const ogImage = resolveOgImageUrl(origin, dynamicImage);
+    const ogImageAlt = a && animeTitle ? `${animeTitle} on ${SITE_NAME}` : OG_IMAGE_ALT;
+    const ogType = a ? (isMovie ? "video.movie" : "video.tv_show") : "website";
+    const robots = getRobotsContent(pathname);
+    const keywords = a?.genres?.length
+      ? `${animeTitle}, ${a.genres.join(", ")}, anime, ${SITE_NAME}`
+      : getPageKeywords(pathname, mode);
+
+    const upsertMeta = (attr, key, content) => {
+      let el = document.head.querySelector(`meta[${attr}="${key}"]`);
+      if (!el) {
+        el = document.createElement("meta");
+        el.setAttribute(attr, key);
+        document.head.append(el);
+      }
+      el.setAttribute("content", content);
+    };
+    const removeMeta = (attr, key) => {
+      document.head.querySelectorAll(`meta[${attr}="${key}"]`).forEach((el) => el.remove());
+    };
+
+    upsertMeta("name", "description", description);
+    upsertMeta("name", "keywords", keywords);
+    upsertMeta("name", "robots", robots);
+    upsertMeta("name", "googlebot", robots);
+
+    upsertMeta("property", "og:type", ogType);
+    upsertMeta("property", "og:site_name", SITE_NAME);
+    upsertMeta("property", "og:locale", "en_US");
+    upsertMeta("property", "og:url", canonicalUrl);
+    upsertMeta("property", "og:title", pageTitle);
+    upsertMeta("property", "og:description", description);
+    upsertMeta("property", "og:image", ogImage);
+    upsertMeta("property", "og:image:secure_url", ogImage);
+    upsertMeta("property", "og:image:alt", ogImageAlt);
+    if (hasCustomImage) {
+      removeMeta("property", "og:image:width");
+      removeMeta("property", "og:image:height");
+      removeMeta("property", "og:image:type");
+    } else {
+      upsertMeta("property", "og:image:type", OG_IMAGE_TYPE);
+      upsertMeta("property", "og:image:width", String(OG_IMAGE_WIDTH));
+      upsertMeta("property", "og:image:height", String(OG_IMAGE_HEIGHT));
+    }
+
+    upsertMeta("name", "twitter:card", "summary_large_image");
+    upsertMeta("name", "twitter:url", canonicalUrl);
+    upsertMeta("name", "twitter:title", pageTitle);
+    upsertMeta("name", "twitter:description", description);
+    upsertMeta("name", "twitter:image", ogImage);
+    upsertMeta("name", "twitter:image:alt", ogImageAlt);
+
+    let canonical = document.querySelector('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement("link");
+      canonical.rel = "canonical";
+      document.head.append(canonical);
+    }
+    canonical.href = canonicalUrl;
+
     let websiteSchema = document.querySelector("#website-schema");
     if (!websiteSchema) {
       websiteSchema = document.createElement("script");
@@ -66,69 +160,43 @@ export default function App() {
       websiteSchema.type = "application/ld+json";
       document.head.append(websiteSchema);
     }
-    websiteSchema.textContent = JSON.stringify({
-      "@context": "https://schema.org", "@graph": [
-        { "@type": "WebSite", name: "SoraiX", url: window.location.origin + "/", description: pageDescription("/", "anime") },
-        { "@type": "Organization", name: "SoraiX", url: window.location.origin + "/" },
-      ],
-    });
-  }, []);
-  useEffect(() => {
-    const a = slug
-      ? liveAnime.data?.anime || getAnimeDetails(slug)
-      : null;
-    const label = a
-      ? a.title.english
-      : location.pathname === "/"
-        ? `${mode[0].toUpperCase() + mode.slice(1)} · A world beyond ordinary`
-        : location.pathname
-            .slice(1)
-            .replaceAll("-", " ")
-            .replace(/\b\w/g, (s) => s.toUpperCase());
-    document.title =
-      location.pathname === "/"
-        ? `${modeBrand(mode)} | Discover series and stories`
-        : `${modeBrand(mode)} | ${label}`;
-    const description = a
-      ? a.description.slice(0, 155)
-      : pageDescription(location.pathname, mode);
-    const meta = (property, content) => {
-      let el = document.head.querySelector(`meta[property="${property}"]`);
-      if (!el) {
-        el = document.createElement("meta");
-        el.setAttribute("property", property);
-        document.head.append(el);
-      }
-      el.content = content;
-    };
-    document.querySelector('meta[name="description"]').content = description;
-    meta("og:title", document.title);
-    meta("og:description", description);
-    meta(
-      "og:image",
-      a?.banner || a?.poster || window.location.origin + "/og-image.jpg",
+    websiteSchema.textContent = JSON.stringify(
+      buildStructuredData({
+        base: origin,
+        pathname,
+        title: pageTitle,
+        description,
+        imageUrl: resolveOgImageUrl(origin),
+      }),
     );
-    let canonical = document.querySelector('link[rel="canonical"]');
-    if (!canonical) {
-      canonical = document.createElement("link");
-      canonical.rel = "canonical";
-      document.head.append(canonical);
-    }
-    canonical.href = window.location.origin + location.pathname;
+
     document.querySelector("#anime-schema")?.remove();
-    if (a) {
+    if (a && animeTitle) {
+      const schema = {
+        "@context": "https://schema.org",
+        "@type": isMovie ? "Movie" : "TVSeries",
+        name: animeTitle,
+        ...(a.title?.romaji && a.title.romaji !== animeTitle ? { alternateName: a.title.romaji } : {}),
+        url: canonicalUrl,
+        ...(a.poster ? { image: a.poster } : {}),
+        ...(cleanDesc ? { description: cleanDesc } : {}),
+        ...(a.genres?.length ? { genre: a.genres } : {}),
+        ...(a.releaseDate ? { datePublished: a.releaseDate } : {}),
+        ...(Number(a.score) > 0
+          ? {
+              aggregateRating: {
+                "@type": "AggregateRating",
+                ratingValue: Number(a.score),
+                bestRating: 10,
+                worstRating: 0,
+              },
+            }
+          : {}),
+      };
       const script = document.createElement("script");
       script.id = "anime-schema";
       script.type = "application/ld+json";
-      script.textContent = JSON.stringify({
-        "@context": "https://schema.org",
-        "@type": a.type === "Movie" ? "Movie" : "TVSeries",
-        name: a.title.english,
-        image: a.poster,
-        description: a.description,
-        genre: a.genres,
-        datePublished: a.releaseDate,
-      });
+      script.textContent = JSON.stringify(schema);
       document.head.append(script);
     }
   }, [location.pathname, slug, liveAnime.data, mode]);
