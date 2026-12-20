@@ -11,6 +11,7 @@ import {
   fallbackEpisodeLibrary,
 } from "./extra-servers.mjs";
 import { animeSaltLibrary, animeSaltServers } from "./animesalt.mjs";
+import { resolveDonghuaServers } from "./donghua.mjs";
 import {
   deliverRavok,
   extractRavokHash,
@@ -232,9 +233,15 @@ export async function resolveMedia(
       },
     };
   const dedupe = (list) => {
-    const unique = [
-      ...new Map(list.filter((s) => s?.url).map((s) => [s.url, s])).values(),
-    ];
+    const byKey = new Map();
+    for (const s of list) {
+      if (!s?.url) continue;
+      // Avoid listing duplicate Ravok mirrors that share the same video hash.
+      const ravokHash = s.url.match(/ravok\.buzz\/video\/([a-f0-9]{32})/i)?.[1]?.toLowerCase();
+      const k = ravokHash ? `ravok:${ravokHash}` : s.url;
+      if (!byKey.has(k)) byKey.set(k, s);
+    }
+    const unique = [...byKey.values()];
     // Keep dedicated single-language servers ahead of multi-audio fallbacks.
     return unique.sort((a, b) => {
       const aMulti = /multi-audio/i.test(a.name || "") ? 1 : 0;
@@ -290,7 +297,8 @@ export async function resolveMedia(
     throw primary.reason;
   }
   if (language === "sub" || language === "dub") {
-    const [primary, backups, salt, extras] = await Promise.allSettled([
+    const isDonghua = knownAnime?.country === "CN";
+    const [primary, backups, salt, extras, donghua] = await Promise.allSettled([
       language === "dub"
         ? resolveHindi(id, number, "dub")
         : resolveEpisode(id, number, "sub"),
@@ -301,14 +309,18 @@ export async function resolveMedia(
       includeExtras
         ? resolveExtraServers(id, number, language, anilistId)
         : Promise.resolve([]),
+      includeExtras && language === "sub" && isDonghua
+        ? resolveDonghuaServers(number, language, knownAnime)
+        : Promise.resolve([]),
     ]);
     const extraList = extras.status === "fulfilled" ? extras.value : [];
     const saltList = salt.status === "fulfilled" ? salt.value : [];
     const backupList = backups.status === "fulfilled" ? backups.value : [];
+    const donghuaList = donghua.status === "fulfilled" ? donghua.value : [];
     const ordered =
       language === "dub"
         ? [...saltList, ...extraList, ...backupList]
-        : [...backupList, ...saltList, ...extraList];
+        : [...donghuaList, ...backupList, ...saltList, ...extraList];
     if (primary.status === "fulfilled") {
       const merged = dedupe([
         ...(primary.value.media.servers || []),
@@ -446,7 +458,7 @@ export async function apiHandler(req, res, next) {
       return true;
     }
     if (
-      /^\/api\/reader-image\/(?:wc_[A-Z0-9]{26}|at_[A-Za-z0-9-]{1,80}_[A-Za-z0-9-]{1,80})\/\d+$/.test(
+      /^\/api\/reader-image\/(?:wc_[A-Z0-9]{26}|at_[A-Za-z0-9-]{1,80}_[A-Za-z0-9-]{1,80}|dm_\d{1,8}_\d{1,6}(?:\.\d{1,3})?|mp_\d{1,8}-\d{1,12}|fc_\d{1,8}_[a-fA-F0-9]{8,32})\/\d+$/.test(
         url.pathname,
       )
     ) {
@@ -469,7 +481,7 @@ export async function apiHandler(req, res, next) {
         undefined,
         url.searchParams.get("source") || "auto",
       );
-    else if (/^\/api\/pages\/[A-Za-z0-9_-]+$/.test(url.pathname))
+    else if (/^\/api\/pages\/[A-Za-z0-9_.-]+$/.test(url.pathname))
       value = await chapterPages(url.pathname.split("/").at(-1));
     else if (url.pathname === "/api/health")
       value = { ok: true, service: "SoraiX", version: 2 };
@@ -544,6 +556,7 @@ export async function apiHandler(req, res, next) {
       const hintTitle = (url.searchParams.get("title") || "").slice(0, 140).trim();
       const hintRomaji = (url.searchParams.get("romaji") || "").slice(0, 140).trim();
       const hintType = (url.searchParams.get("type") || "").slice(0, 20).trim();
+      const hintCountry = (url.searchParams.get("country") || "").slice(0, 4).trim().toUpperCase();
       const hintYear = Number(url.searchParams.get("year"));
       const knownAnime =
         hintTitle || hintRomaji
@@ -554,6 +567,7 @@ export async function apiHandler(req, res, next) {
                 romaji: hintRomaji || undefined,
               },
               type: hintType || undefined,
+              country: hintCountry || undefined,
               year:
                 Number.isInteger(hintYear) && hintYear >= 1950 && hintYear <= 2100
                   ? hintYear

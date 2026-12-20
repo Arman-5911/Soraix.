@@ -644,7 +644,7 @@
 .external-fullscreen-button { display: block; margin: 8px 0 12px auto; padding: 10px 16px; border: 1px solid #ffffff40; border-radius: 12px; background: #151823; color: white; cursor: pointer; }
 :root .watch-player-session:is(:fullscreen, :-webkit-full-screen, .player-expanded) .external-player-shell { position: absolute; inset: 0; width: 100%; height: 100%; }
 :root .watch-player-session:is(:fullscreen, :-webkit-full-screen, .player-expanded) .external-player-shell iframe { position: absolute; inset: 0; display: block; width: 100%; height: 100%; aspect-ratio: auto !important; border: 0; }
-:root .watch-player-session:is(:fullscreen, :-webkit-full-screen, .player-expanded) .external-fullscreen-button { display: none; }
+:root .watch-player-session:is(:fullscreen, :-webkit-full-screen, .player-expanded) :is(.external-fullscreen-button, .next-server-button) { display: none; }
 
 /* Comfortable targets and breathing room across navigation and playback. */
 :root .icon-button { min-width: 44px; min-height: 44px; flex-shrink: 0; }

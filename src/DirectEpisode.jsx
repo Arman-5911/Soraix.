@@ -22,6 +22,12 @@ const EXTERNAL_PLAYER_ORIGINS = new Set([
   "https://embed.vidrift.in",
   "https://player.videasy.org",
   "https://zokoanime.video",
+  "https://geo.dailymotion.com",
+  "https://ok.ru",
+  "https://rumble.com",
+  "https://odysee.com",
+  "https://play.d.tube",
+  "https://play.streamplay.co.in",
 ]);
 
 const getOrigin = (value) => {
@@ -79,6 +85,7 @@ export default function DirectEpisode({
   if (anime.title?.romaji)
     streamQuery.set("romaji", String(anime.title.romaji).slice(0, 140));
   if (anime.type) streamQuery.set("type", String(anime.type).slice(0, 20));
+  if (anime.country) streamQuery.set("country", String(anime.country).slice(0, 4));
   if (anime.year) streamQuery.set("year", String(anime.year));
   const live = useResource(
     available
@@ -368,7 +375,7 @@ export default function DirectEpisode({
           />
           {live.data.media.servers.length > 1 && (
             <button
-              className="button secondary small"
+              className="button secondary small next-server-button"
               onClick={() => {
                 fallbackUsed.current.delete(serverKey);
                 if (embedded) subTried.current.add(`${serverKey}:${embedded}`);

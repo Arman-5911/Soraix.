@@ -1,6 +1,10 @@
 import { ApiError, graphql, mediaFields, normalize } from "./anilist.mjs";
 import { alternativeChapters, alternativePages } from "./reading-sources.mjs";
 import { atsuLibrary } from "./atsumaru.mjs";
+import {
+  extraReadingChapters,
+  isExtraChapterId,
+} from "./extra-reading.mjs";
 export const modes = {
   anime: ["ANIME", null],
   donghua: ["ANIME", "CN"],
@@ -243,11 +247,12 @@ export function matchBook(item, candidates) {
       .filter(Boolean)
       .map(titleKey),
   );
-  const language = { manga: "ja", manhwa: "ko", manhua: "zh" }[item.mode];
+  const languages =
+    { manga: ["ja"], manhwa: ["ko"], manhua: ["zh", "zh-hk"] }[item.mode] || [];
   const exact = candidates.filter(
     (c) =>
       !c.attributes.links?.al &&
-      c.attributes.originalLanguage === language &&
+      languages.includes(c.attributes.originalLanguage) &&
       (!c.attributes.year || !item.year || c.attributes.year === item.year) &&
       [
         ...Object.values(c.attributes.title),
@@ -320,7 +325,16 @@ export async function chapters(
   knownItem,
   source = "auto",
 ) {
-  if (!["auto", "mangadex", "weebcentral", "atsumaru"].includes(source))
+  const validSources = [
+    "auto",
+    "mangadex",
+    "weebcentral",
+    "demonicscans",
+    "mangapill",
+    "flamecomics",
+    "atsumaru",
+  ];
+  if (!validSources.includes(source))
     throw new ApiError("Unknown reading source.", 400);
   if (!["en", "hi", "ja", "ko", "zh", "es", "fr"].includes(language))
     throw new ApiError("Unsupported chapter language.", 400);
@@ -334,14 +348,25 @@ export async function chapters(
   if (!["manga", "manhwa", "manhua"].includes(item.mode))
     throw new ApiError("This title uses video playback.", 400);
   const ids =
-    source === "auto" ? ["mangadex", "weebcentral", "atsumaru"] : [source];
+    source === "auto"
+      ? [
+          "mangadex",
+          "weebcentral",
+          "demonicscans",
+          "mangapill",
+          "flamecomics",
+          "atsumaru",
+        ]
+      : [source];
   const results = await Promise.allSettled(
     ids.map((s) =>
       s === "mangadex"
         ? mangaDexChapters(id, language, item)
         : s === "atsumaru"
           ? atsuLibrary(item, language)
-          : alternativeChapters(item, s, language),
+          : ["demonicscans", "mangapill", "flamecomics"].includes(s)
+            ? extraReadingChapters(item, s, language)
+            : alternativeChapters(item, s, language),
     ),
   );
   const sources = results.map((r, i) => ({
@@ -390,7 +415,15 @@ async function mangaDexChapters(id, language = "en", knownItem) {
   if (!["manga", "manhwa", "manhua"].includes(item.mode))
     throw new ApiError("This title uses video playback.", 400);
   let book = nativeBook;
-  for (const title of [...new Set([item.title.english, item.title.romaji])]) {
+  for (const title of [
+    ...new Set(
+      [
+        item.title.english,
+        item.title.romaji,
+        ...(item.synonyms || []).slice(0, 2),
+      ].filter(Boolean),
+    ),
+  ]) {
     if (book) break;
     const query = new URLSearchParams({ title, limit: "50" });
     query.append("contentRating[]", "safe");
@@ -429,7 +462,8 @@ export async function readyToRead(mode) {
   return readingCatalog(new URLSearchParams({ mode, sort: "popular" }));
 }
 export async function chapterPages(id) {
-  if (id.startsWith("wc_") || id.startsWith("at_")) return alternativePages(id);
+  if (id.startsWith("wc_") || id.startsWith("at_") || isExtraChapterId(id))
+    return alternativePages(id);
   if (!/^[a-f0-9-]{36}$/.test(id))
     throw new ApiError("Invalid chapter ID.", 400);
   const meta = await md("/chapter/" + id);

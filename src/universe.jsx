@@ -482,9 +482,12 @@ export function UniverseDetail() {
             >
               {[
                 ["auto", "Auto · combine available chapters"],
+                ["demonicscans", "DemonicScans · English"],
+                ["weebcentral", "WeebCentral · English"],
+                ["mangapill", "MangaPill · English"],
+                ["flamecomics", "Flame Comics · English"],
                 ["mangadex", "MangaDex"],
                 ["atsumaru", "Atsumaru · English"],
-                ["weebcentral", "WeebCentral · English"],
               ].map(([id, name]) => (
                 <option key={id} value={id}>
                   {name}
@@ -494,12 +497,29 @@ export function UniverseDetail() {
           </label>
           {books.data?.sources && (
             <p>
-              {books.data.sources
-                .map(
-                  (s) =>
-                    `${s.id}: ${s.status === "unavailable" ? "temporarily unavailable" : s.count + " chapters"}`,
-                )
-                .join(" · ")}
+              {(() => {
+                const labels = {
+                  mangadex: "MangaDex",
+                  weebcentral: "WeebCentral",
+                  demonicscans: "DemonicScans",
+                  mangapill: "MangaPill",
+                  flamecomics: "Flame Comics",
+                  atsumaru: "Atsumaru",
+                };
+                const working = books.data.sources.filter(
+                  (s) => s.status === "available" && s.count > 0,
+                );
+                const visible =
+                  source === "auto" && working.length
+                    ? working
+                    : books.data.sources;
+                return visible
+                  .map(
+                    (s) =>
+                      `${labels[s.id] || s.id}: ${s.status === "unavailable" ? "temporarily unavailable" : s.count + " chapters"}`,
+                  )
+                  .join(" · ");
+              })()}
             </p>
           )}
           {books.data?.provider && (

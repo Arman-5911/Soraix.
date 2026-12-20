@@ -1,6 +1,13 @@
 import { load } from "cheerio";
 import { ApiError } from "./anilist.mjs";
 import { atsuPages } from "./atsumaru.mjs";
+import {
+  extraImageRule,
+  extraReadingPages,
+  isExtraChapterId,
+} from "./extra-reading.mjs";
+const UA =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 const origins = { weebcentral: "https://weebcentral.com" };
 const cache = new Map(),
   pending = new Map();
@@ -17,7 +24,10 @@ async function html(url) {
   const task = (async () => {
     let r;
     try {
-      r = await fetch(url, { signal: AbortSignal.timeout(10000) });
+      r = await fetch(url, {
+        signal: AbortSignal.timeout(10000),
+        headers: { "User-Agent": UA },
+      });
     } catch {
       throw new ApiError(
         "Reading source is unreachable. Try another source.",
@@ -153,6 +163,15 @@ export async function alternativePages(id, direct = false) {
         : result.pages.map((_, index) => `/api/reader-image/${id}/${index}`),
     };
   }
+  if (id.startsWith("dm_") || id.startsWith("mp_") || id.startsWith("fc_")) {
+    const result = await extraReadingPages(id);
+    return {
+      ...result,
+      pages: direct
+        ? result.pages
+        : result.pages.map((_, index) => `/api/reader-image/${id}/${index}`),
+    };
+  }
   let url, source;
   if (/^wc_[A-Z0-9]{26}$/.test(id)) {
     source = "weebcentral";
@@ -190,18 +209,24 @@ export async function alternativePages(id, direct = false) {
 }
 export async function readerImage(id, index) {
   if (
-    !/^(?:wc_[A-Z0-9]{26}|at_[A-Za-z0-9-]{1,80}_[A-Za-z0-9-]{1,80})$/.test(
+    (!/^(?:wc_[A-Z0-9]{26}|at_[A-Za-z0-9-]{1,80}_[A-Za-z0-9-]{1,80})$/.test(
       id,
-    ) ||
+    ) &&
+      !isExtraChapterId(id)) ||
     !Number.isInteger(index) ||
     index < 0
   )
     throw new ApiError("Invalid chapter page.", 400);
   const { pages } = await alternativePages(id, true);
   if (!pages[index]) throw new ApiError("Page not found.", 404);
+  const rule = extraImageRule(id);
   const r = await fetch(pages[index], {
     signal: AbortSignal.timeout(15000),
     redirect: "error",
+    headers: {
+      "User-Agent": UA,
+      ...(rule?.referer ? { Referer: rule.referer } : {}),
+    },
   });
   if (!r.ok) throw new ApiError("The page source is unavailable.", 502);
   const chunks = [];

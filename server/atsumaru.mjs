@@ -10,7 +10,13 @@ const key = (s) =>
 async function api(path) {
   const saved = cache.get(path);
   if (saved?.expires > Date.now()) return saved.data;
-  const r = await fetch(origin + path, { signal: AbortSignal.timeout(10000) });
+  const r = await fetch(origin + path, {
+    signal: AbortSignal.timeout(6000),
+    headers: {
+      "User-Agent":
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    },
+  });
   if (!r.ok) throw new ApiError("Atsumaru is temporarily unavailable.", 502);
   const data = await r.json();
   if (cache.size >= 200) cache.delete(cache.keys().next().value);
@@ -70,7 +76,11 @@ export async function atsuLibrary(item, language) {
   if (language !== "en")
     return { chapters: [], provider: "Atsumaru", language };
   for (const title of [
-    ...new Set([item.title.english, item.title.romaji].filter(Boolean)),
+    ...new Set([
+      item.title.english,
+      item.title.romaji,
+      ...(item.synonyms || []).slice(0, 2),
+    ].filter(Boolean)),
   ]) {
     const q = new URLSearchParams({
       q: title,
