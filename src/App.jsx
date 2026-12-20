@@ -8,6 +8,7 @@ import ComingSoon from "./ComingSoon";
 import { pageDescription } from "./pageMetadata";
 import { useUniverse, modeBrand } from "./contentMode";
 import { useDynamicFavicon } from "./useDynamicFavicon";
+import { useApp } from "./store";
 const UniverseHeader = lazy(() => import("./universe").then(m => ({ default: m.UniverseHeader })));
 const DonghuaHistory = lazy(() => import("./universe").then(m => ({ default: m.DonghuaHistory })));
 const UniverseHome = lazy(() => import("./universe").then(m => ({ default: m.UniverseHome })));
@@ -26,7 +27,8 @@ const Schedule = lazy(() => import("./pages/Schedule"));
 const Info = lazy(() => import("./pages/Info"));
 const ReadListen = lazy(() => import("./ReadListen"));
 export default function App() {
-  useDynamicFavicon();
+  const { theme } = useApp();
+  useDynamicFavicon(theme);
   const { mode } = useUniverse();
   const location = useLocation();
   const slug = /^\/(anime|watch)\//.test(location.pathname)

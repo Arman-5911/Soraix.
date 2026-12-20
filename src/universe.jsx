@@ -21,6 +21,7 @@ import GlassWidgets from "./GlassWidgets";
 import ChapterNarration from "./ChapterNarration";
 import { READ_LISTEN_ENABLED } from "./features";
 import { useUniverse, modeBrand, ModeSwitcher } from "./contentMode";
+import SmoothSelect from "./SmoothSelect";
 const label = (s) => s[0].toUpperCase() + s.slice(1);
 const fallbackPoster = "/fallback.svg";
 function CoverImage({ src, ...props }) {
@@ -281,6 +282,14 @@ export function ReadyToRead({ mode }) {
 export function UniverseBrowse() {
   const { mode } = useUniverse();
   const [params, setParams] = useSearchParams();
+  const [sortVal, setSortVal] = useState(params.get("sort") || "trending");
+  const [genreVal, setGenreVal] = useState(params.get("genre") || "");
+  const [statusVal, setStatusVal] = useState(params.get("status") || "");
+  useEffect(() => {
+    setSortVal(params.get("sort") || "trending");
+    setGenreVal(params.get("genre") || "");
+    setStatusVal(params.get("status") || "");
+  }, [params]);
   const live = useResource(
     `/universe?mode=${mode}&${params}&source=${mode === "donghua" ? "metadata" : "chapters"}`,
   );
@@ -302,22 +311,24 @@ export function UniverseBrowse() {
           placeholder={`Search ${label(mode)}…`}
           aria-label={`Search ${mode}`}
         />
-        <select
+        <SmoothSelect
           name="sort"
-          defaultValue={params.get("sort") || "trending"}
-          aria-label="Sort"
-        >
-          <option value="trending">Trending</option>
-          <option value="popular">Most popular</option>
-          <option value="rated">Top rated</option>
-          <option value="new">Newest</option>
-        </select>
-        <select
+          ariaLabel="Sort"
+          value={sortVal}
+          onChange={setSortVal}
+          options={[
+            { value: "trending", label: "Trending" },
+            { value: "popular", label: "Most popular" },
+            { value: "rated", label: "Top rated" },
+            { value: "new", label: "Newest" },
+          ]}
+        />
+        <SmoothSelect
           name="genre"
-          defaultValue={params.get("genre") || ""}
-          aria-label="Genre"
-        >
-          {[
+          ariaLabel="Genre"
+          value={genreVal}
+          onChange={setGenreVal}
+          options={[
             "",
             "Action",
             "Adventure",
@@ -327,22 +338,20 @@ export function UniverseBrowse() {
             "Romance",
             "Sci-Fi",
             "Slice of Life",
-          ].map((g) => (
-            <option key={g} value={g}>
-              {g || "All genres"}
-            </option>
-          ))}
-        </select>
-        <select
+          ].map((g) => ({ value: g, label: g || "All genres" }))}
+        />
+        <SmoothSelect
           name="status"
-          defaultValue={params.get("status") || ""}
-          aria-label="Status"
-        >
-          <option value="">All statuses</option>
-          <option value="RELEASING">Ongoing</option>
-          <option value="FINISHED">Completed</option>
-          <option value="NOT_YET_RELEASED">Upcoming</option>
-        </select>
+          ariaLabel="Status"
+          value={statusVal}
+          onChange={setStatusVal}
+          options={[
+            { value: "", label: "All statuses" },
+            { value: "RELEASING", label: "Ongoing" },
+            { value: "FINISHED", label: "Completed" },
+            { value: "NOT_YET_RELEASED", label: "Upcoming" },
+          ]}
+        />
         <button className="button primary">Apply filters</button>
       </form>
       {live.data ? (
@@ -475,25 +484,20 @@ export function UniverseDetail() {
           <h2>Chapters</h2>
           <label>
             Reading source{" "}
-            <select
-              aria-label="Reading source"
+            <SmoothSelect
+              ariaLabel="Reading source"
               value={source}
-              onChange={(e) => setSource(e.target.value)}
-            >
-              {[
-                ["auto", "Auto · combine available chapters"],
-                ["demonicscans", "DemonicScans · English"],
-                ["weebcentral", "WeebCentral · English"],
-                ["mangapill", "MangaPill · English"],
-                ["flamecomics", "Flame Comics · English"],
-                ["mangadex", "MangaDex"],
-                ["atsumaru", "Atsumaru · English"],
-              ].map(([id, name]) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setSource(val)}
+              options={[
+                { value: "auto", label: "Auto · combine available chapters" },
+                { value: "demonicscans", label: "DemonicScans · English" },
+                { value: "weebcentral", label: "WeebCentral · English" },
+                { value: "mangapill", label: "MangaPill · English" },
+                { value: "flamecomics", label: "Flame Comics · English" },
+                { value: "mangadex", label: "MangaDex" },
+                { value: "atsumaru", label: "Atsumaru · English" },
+              ]}
+            />
           </label>
           {books.data?.sources && (
             <p>
@@ -528,25 +532,20 @@ export function UniverseDetail() {
               in-site chapters
             </p>
           )}
-          <select
-            aria-label="Chapter language"
+          <SmoothSelect
+            ariaLabel="Chapter language"
             value={language}
-            onChange={(e) => setLanguage(e.target.value)}
-          >
-            {[
-              ["en", "English"],
-              ["hi", "Hindi"],
-              ["ja", "Japanese"],
-              ["ko", "Korean"],
-              ["zh", "Chinese"],
-              ["es", "Spanish"],
-              ["fr", "French"],
-            ].map(([v, t]) => (
-              <option key={v} value={v}>
-                {t}
-              </option>
-            ))}
-          </select>
+            onChange={(val) => setLanguage(val)}
+            options={[
+              { value: "en", label: "English" },
+              { value: "hi", label: "Hindi" },
+              { value: "ja", label: "Japanese" },
+              { value: "ko", label: "Korean" },
+              { value: "zh", label: "Chinese" },
+              { value: "es", label: "Spanish" },
+              { value: "fr", label: "French" },
+            ]}
+          />
           {!books.data ? (
             <NetworkState resource={books} />
           ) : books.data.chapters.length ? (
@@ -799,42 +798,42 @@ function ReaderSession({ id, chapterId }) {
           Reload pages
         </button>
         {!!entry?.alternatives?.length && (
-          <select
-            aria-label="Chapter source"
+          <SmoothSelect
+            ariaLabel="Chapter source"
             value={chapterId}
-            onChange={(e) =>
+            onChange={(val) =>
               navigate(
-                `/read/${id}/${e.target.value}?language=${language}&source=auto${listenQuery}`,
+                `/read/${id}/${val}?language=${language}&source=auto${listenQuery}`,
               )
             }
-          >
-            {[entry, ...entry.alternatives].map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.provider || c.source}
-              </option>
-            ))}
-          </select>
+            options={[entry, ...entry.alternatives].map((c) => ({
+              value: c.id,
+              label: c.provider || c.source,
+            }))}
+          />
         )}
-        <select
-          aria-label="Reading layout"
+        <SmoothSelect
+          ariaLabel="Reading layout"
           value={effective}
-          onChange={(e) => {
+          onChange={(val) => {
             restored.current = false;
-            setLayout(e.target.value);
+            setLayout(val);
           }}
-        >
-          <option value="vertical">Vertical scroll</option>
-          <option value="single">Single page</option>
-          <option value="double">Double page</option>
-        </select>
-        <select
-          aria-label="Reading direction"
+          options={[
+            { value: "vertical", label: "Vertical scroll" },
+            { value: "single", label: "Single page" },
+            { value: "double", label: "Double page" },
+          ]}
+        />
+        <SmoothSelect
+          ariaLabel="Reading direction"
           value={direction}
-          onChange={(e) => setDirection(e.target.value)}
-        >
-          <option value="ltr">Left to right</option>
-          <option value="rtl">Right to left</option>
-        </select>
+          onChange={(val) => setDirection(val)}
+          options={[
+            { value: "ltr", label: "Left to right" },
+            { value: "rtl", label: "Right to left" },
+          ]}
+        />
         <label>
           Width{" "}
           <input
@@ -846,21 +845,20 @@ function ReaderSession({ id, chapterId }) {
             onChange={(e) => setWidth(Number(e.target.value))}
           />
         </label>
-        <select
-          aria-label="Select chapter"
+        <SmoothSelect
+          ariaLabel="Select chapter"
+          align="right"
           value={entry?.id || chapterId}
-          onChange={(e) =>
+          onChange={(val) =>
             navigate(
-              `/read/${id}/${e.target.value}?language=${language}&source=${source}${listenQuery}`,
+              `/read/${id}/${val}?language=${language}&source=${source}${listenQuery}`,
             )
           }
-        >
-          {chapters.data?.chapters.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.title}
-            </option>
-          ))}
-        </select>
+          options={(chapters.data?.chapters || []).map((c) => ({
+            value: c.id,
+            label: c.title,
+          }))}
+        />
       </div>
       {listenEntry && listen && pages.length > 0 && (
         <ChapterNarration

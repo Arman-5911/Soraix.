@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 420" fill="none">
+  <!-- Vertical pure-vector kanji watermark: 空 (Sora/Sky) · 門 (Mon/Portal) · 星 (Hoshi/Star) -->
+  <!-- Minimalist hairline guide -->
+  <line x1="60" y1="8" x2="60" y2="28" stroke="#f4f2ee" stroke-opacity="0.35" stroke-width="1.2"/>
+  <line x1="60" y1="392" x2="60" y2="412" stroke="#d92638" stroke-opacity="0.6" stroke-width="1.2"/>
+
+  <!-- 空 (Sky / Sora) -->
+  <g transform="translate(20,42)" stroke="#f4f2ee" stroke-linecap="square" stroke-linejoin="miter" fill="none">
+    <path d="M40 2V12" stroke-width="5.5"/>
+    <path d="M10 14H70" stroke-width="5"/>
+    <path d="M12 14L8 29" stroke-width="4.5"/>
+    <path d="M68 14L72 29" stroke-width="4.5"/>
+    <path d="M29 22L16 39" stroke-width="4.5"/>
+    <path d="M51 22L64 39" stroke-width="4.5"/>
+    <path d="M22 48H58" stroke-width="5"/>
+    <path d="M40 48V72" stroke-width="5.5"/>
+    <path d="M14 72H66" stroke-width="5.5"/>
+  </g>
+
+  <!-- Subtle vermilion divider diamond -->
+  <polygon points="60,136 66,142 60,148 54,142" fill="#d92638" fill-opacity="0.8"/>
+
+  <!-- 門 (Portal / Mon) -->
+  <g transform="translate(20,168)" stroke="#f4f2ee" stroke-linecap="square" stroke-linejoin="miter" fill="none">
+    <!-- Left leaf -->
+    <path d="M10 6V74" stroke-width="5.5"/>
+    <path d="M10 6H33V34H10" stroke-width="4.5"/>
+    <path d="M10 20H33" stroke-width="3.8"/>
+    <!-- Right leaf -->
+    <path d="M70 6V74" stroke-width="5.5"/>
+    <path d="M70 6H47V34H70" stroke-width="4.5"/>
+    <path d="M47 20H70" stroke-width="3.8"/>
+    <!-- Hook accent -->
+    <path d="M70 74H58" stroke-width="4.5"/>
+  </g>
+
+  <!-- Subtle vermilion divider diamond -->
+  <polygon points="60,266 66,272 60,278 54,272" fill="#d92638" fill-opacity="0.8"/>
+
+  <!-- 星 (Star / Discovery) -->
+  <g transform="translate(20,296)" stroke="#f4f2ee" stroke-linecap="square" stroke-linejoin="miter" fill="none">
+    <!-- Sun (日) -->
+    <rect x="20" y="4" width="40" height="28" stroke-width="4.5"/>
+    <path d="M20 18H60" stroke-width="3.8"/>
+    <!-- Life (生) -->
+    <path d="M22 38L14 52" stroke-width="4"/>
+    <path d="M20 46H62" stroke-width="4.5"/>
+    <path d="M40 34V74" stroke-width="5"/>
+    <path d="M22 60H58" stroke-width="4.2"/>
+    <path d="M12 74H68" stroke-width="5"/>
+  </g>
+</svg>

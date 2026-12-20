@@ -2,18 +2,6 @@
   position: relative;
   flex: 0 0 auto;
 }
-.mode-switcher::after {
-  content: "";
-  position: absolute;
-  right: 13px;
-  top: 45%;
-  width: 6px;
-  height: 6px;
-  border-right: 1.5px solid #b69af5;
-  border-bottom: 1.5px solid #b69af5;
-  transform: rotate(45deg);
-  pointer-events: none;
-}
 .mode-switcher select {
   appearance: none;
   color-scheme: dark;

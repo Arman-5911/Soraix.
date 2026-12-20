@@ -1,0 +1,491 @@
+/* =====================================================================
+   Global iOS-smooth motion, tactile spring feedback & anime-style dropdowns
+   ===================================================================== */
+:root {
+  --ios-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --ios-snappy: cubic-bezier(0.32, 0.72, 0, 1);
+  --ios-overshoot: cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Tactile iOS press/tap response across interactive elements */
+:is(.button, button, .smooth-select-trigger, .smooth-select-option, .anime-card, .universe-card, .continue-card, .episode-buttons button, .server-chip-list button, .audio-options button):active:not(:disabled) {
+  transform: scale(0.968);
+}
+
+/* Smooth animated entrance for main content, modals, settings dropdown, and drawer */
+main#main > * {
+  animation: soraix-ios-fade-up 340ms var(--ios-spring) both;
+}
+.settings-panel {
+  transform-origin: top right;
+  animation: soraix-anime-drop 290ms var(--ios-spring) both;
+}
+.settings-panel > * {
+  animation: soraix-option-in 260ms var(--ios-spring) both;
+}
+.settings-panel > :nth-child(3) { animation-delay: 28ms; }
+.settings-panel > :nth-child(4) { animation-delay: 52ms; }
+.settings-panel > :nth-child(5) { animation-delay: 76ms; }
+.settings-panel > :nth-child(6) { animation-delay: 100ms; }
+.settings-panel > :nth-child(7) { animation-delay: 124ms; }
+.settings-panel > :nth-child(8) { animation-delay: 148ms; }
+
+.search-modal,
+.filter-panel,
+.subtitle-panel,
+.coming-soon-dialog {
+  animation: soraix-anime-drop 290ms var(--ios-spring) both;
+}
+.drawer {
+  animation: soraix-drawer-in 320ms var(--ios-snappy) both;
+}
+.toast {
+  animation: soraix-toast-in 300ms var(--ios-overshoot) both;
+}
+
+@keyframes soraix-ios-fade-up {
+  from { opacity: 0; transform: translate3d(0, 8px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes soraix-anime-drop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0) scale(0.955);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0px);
+  }
+}
+@keyframes soraix-option-in {
+  from { opacity: 0; transform: translate3d(-6px, 4px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes soraix-drawer-in {
+  from { opacity: 0.4; transform: translate3d(28px, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes soraix-toast-in {
+  from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.94); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes soraix-anime-sheen {
+  0% { transform: translate3d(-120%, -15%, 0) skewX(-22deg); opacity: 0; }
+  30% { opacity: 0.8; }
+  100% { transform: translate3d(180%, 15%, 0) skewX(-22deg); opacity: 0; }
+}
+
+/* =====================================================================
+   SmoothSelect: custom iOS × anime-style dropdown
+   ===================================================================== */
+.smooth-select {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  vertical-align: middle;
+}
+.smooth-select-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(16, 22, 36, 0.72);
+  color: #f3f7ff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.005em;
+  cursor: pointer;
+  white-space: nowrap;
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 4px 12px rgba(0, 0, 0, 0.22);
+  transition:
+    background-color 220ms var(--ios-spring),
+    border-color 220ms var(--ios-spring),
+    box-shadow 220ms var(--ios-spring),
+    transform 160ms var(--ios-snappy);
+}
+.smooth-select-trigger:hover:not(:disabled) {
+  background: rgba(24, 33, 52, 0.86);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+.smooth-select.is-open .smooth-select-trigger {
+  border-color: rgba(114, 213, 255, 0.65);
+  box-shadow: 0 0 0 3px rgba(114, 213, 255, 0.18), 0 6px 18px rgba(0, 0, 0, 0.32);
+}
+.smooth-select-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.smooth-select-chevron {
+  flex: 0 0 auto;
+  opacity: 0.78;
+  transition: transform 280ms var(--ios-overshoot), opacity 200ms ease;
+}
+.smooth-select.is-open .smooth-select-chevron {
+  transform: rotate(180deg);
+  opacity: 1;
+}
+
+/* Floating portal menu: true iOS frosted-glass transition */
+.smooth-select-menu {
+  position: fixed;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+  border-radius: 15px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(13, 18, 30, 0.72);
+  -webkit-backdrop-filter: blur(0px) saturate(120%);
+  backdrop-filter: blur(0px) saturate(120%);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.56),
+    0 4px 14px rgba(0, 0, 0, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+  transform-origin: top center;
+  opacity: 0;
+  transform: translate3d(0, -10px, 0) scale(0.945);
+  filter: blur(4px);
+  pointer-events: none;
+  transition:
+    opacity 220ms var(--ios-spring),
+    transform 260ms var(--ios-spring),
+    filter 220ms var(--ios-spring),
+    backdrop-filter 260ms var(--ios-spring),
+    -webkit-backdrop-filter 260ms var(--ios-spring);
+}
+.smooth-select-menu.is-drop-up {
+  transform-origin: bottom center;
+  transform: translate3d(0, calc(-100% + 10px), 0) scale(0.945);
+}
+.smooth-select-menu.is-open {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  filter: blur(0px);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  backdrop-filter: blur(30px) saturate(180%);
+  pointer-events: auto;
+}
+.smooth-select-menu.is-drop-up.is-open {
+  transform: translate3d(0, -100%, 0) scale(1);
+}
+
+/* Subtle anime slash shimmer on open */
+.smooth-select-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.13) 50%,
+    transparent 100%
+  );
+  width: 48%;
+  opacity: 0;
+}
+.smooth-select-menu.is-open .smooth-select-sheen {
+  animation: soraix-anime-sheen 520ms var(--ios-spring) 1;
+}
+
+.smooth-select-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: rgba(242, 246, 255, 0.9);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 550;
+  text-align: left;
+  cursor: pointer;
+  opacity: 0;
+  transform: translate3d(-6px, 5px, 0) scale(0.985);
+  transition:
+    background-color 180ms var(--ios-spring),
+    color 180ms var(--ios-spring),
+    box-shadow 180ms var(--ios-spring),
+    transform 260ms var(--ios-spring) calc(var(--opt-i, 0) * 18ms),
+    opacity 220ms var(--ios-spring) calc(var(--opt-i, 0) * 18ms);
+}
+.smooth-select-menu.is-open .smooth-select-option {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+.smooth-select-option.is-highlighted:not(:disabled),
+.smooth-select-option:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.smooth-select-option.is-selected {
+  background: rgba(114, 213, 255, 0.18);
+  color: #ffffff;
+  font-weight: 650;
+}
+.smooth-select-option:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.smooth-select-option-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.smooth-select-check {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #72d5ff;
+}
+
+/* Compact fit inside player controls, mode switcher & theme picker */
+.hosted-controls .smooth-select {
+  width: auto;
+  flex: 0 0 auto;
+}
+.hosted-controls .smooth-select-trigger {
+  min-height: 32px;
+  padding: 0 10px;
+  font-size: 12px;
+  border-radius: 8px;
+}
+.mode-switcher .smooth-select-trigger,
+.theme-picker .smooth-select-trigger {
+  min-height: 34px;
+  padding: 0 10px;
+  font-size: 12.5px;
+}
+.filter-fields label .smooth-select,
+.narration-settings label .smooth-select,
+.subtitle-panel label .smooth-select {
+  width: 100%;
+}
+.universe-header .mode-switcher .smooth-select-trigger {
+  max-width: 146px;
+}
+.universe-header .theme-picker .smooth-select-trigger {
+  max-width: 148px;
+}
+
+/* =====================================================================
+   Japanese Dark (soraix-dark) anime noir finish for SmoothSelect + kanji seal
+   ===================================================================== */
+:root[data-theme="soraix-dark"] .smooth-select-trigger {
+  border-radius: 9px;
+  border: 1px solid rgba(244, 242, 238, 0.18);
+  background: linear-gradient(180deg, rgba(24, 24, 33, 0.78), rgba(14, 14, 20, 0.84));
+  color: #f4f2ee;
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 6px 18px rgba(0, 0, 0, 0.4);
+}
+:root[data-theme="soraix-dark"] .smooth-select-trigger:hover:not(:disabled) {
+  border-color: rgba(244, 242, 238, 0.36);
+  background: linear-gradient(180deg, rgba(32, 32, 44, 0.86), rgba(18, 18, 26, 0.9));
+}
+:root[data-theme="soraix-dark"] .smooth-select.is-open .smooth-select-trigger {
+  border-color: #d92638;
+  box-shadow: 0 0 0 3px rgba(217, 38, 56, 0.22), 0 10px 26px rgba(0, 0, 0, 0.54);
+}
+:root[data-theme="soraix-dark"] .smooth-select-menu {
+  border-radius: 12px;
+  border: 1px solid rgba(244, 242, 238, 0.18);
+  background:
+    linear-gradient(165deg, rgba(20, 20, 28, 0.8), rgba(9, 9, 13, 0.88)),
+    radial-gradient(rgba(244, 242, 238, 0.045) 1px, transparent 1px);
+  background-size: 100% 100%, 14px 14px;
+  scrollbar-color: rgba(217, 38, 56, 0.48) transparent;
+  box-shadow:
+    0 26px 64px rgba(0, 0, 0, 0.8),
+    0 6px 18px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(244, 242, 238, 0.14),
+    0 0 0 1px rgba(217, 38, 56, 0.18);
+}
+:root[data-theme="soraix-dark"] .smooth-select-menu::after {
+  content: "";
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  width: 58px;
+  height: 58px;
+  background: url("/brand/noir-seal.svg") no-repeat center / contain;
+  opacity: 0.12;
+  pointer-events: none;
+  transform: rotate(-8deg);
+}
+:root[data-theme="soraix-dark"] .smooth-select-menu.is-open {
+  -webkit-backdrop-filter: blur(32px) saturate(155%);
+  backdrop-filter: blur(32px) saturate(155%);
+}
+:root[data-theme="soraix-dark"] .smooth-select-sheen {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(217, 38, 56, 0.28) 46%,
+    rgba(244, 242, 238, 0.16) 55%,
+    transparent 100%
+  );
+}
+:root[data-theme="soraix-dark"] .smooth-select-option {
+  border-radius: 8px;
+  color: rgba(244, 242, 238, 0.88);
+}
+:root[data-theme="soraix-dark"] .smooth-select-option.is-highlighted:not(:disabled),
+:root[data-theme="soraix-dark"] .smooth-select-option:hover:not(:disabled) {
+  background: rgba(244, 242, 238, 0.1);
+  color: #ffffff;
+}
+:root[data-theme="soraix-dark"] .smooth-select-option.is-selected {
+  background: rgba(217, 38, 56, 0.2);
+  color: #ffffff;
+  box-shadow: inset 2px 0 0 #d92638;
+}
+:root[data-theme="soraix-dark"] .smooth-select-check {
+  color: #ef3447;
+}
+
+/* Pearl theme harmony */
+:root[data-theme="pearl"] .smooth-select-menu {
+  background: rgba(18, 26, 40, 0.9);
+  border-color: rgba(184, 212, 245, 0.25);
+}
+:root[data-theme="pearl"] .smooth-select-option.is-selected {
+  background: rgba(145, 184, 255, 0.2);
+}
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  main#main > *,
+  .settings-panel,
+  .settings-panel > *,
+  .search-modal,
+  .filter-panel,
+  .subtitle-panel,
+  .coming-soon-dialog,
+  .drawer,
+  .toast,
+  .smooth-select-menu.is-open .smooth-select-sheen {
+    animation: none !important;
+  }
+  .smooth-select-trigger,
+  .smooth-select-chevron,
+  .smooth-select-menu,
+  .smooth-select-option {
+    transition: none !important;
+  }
+}
+
+/* Guarantee only one dropdown arrow ever renders inside ModeSwitcher across all themes */
+:root .mode-switcher::after {
+  content: none !important;
+  display: none !important;
+}
+
+/* Japanese katakana wordmark & kanji mode badge in soraix-dark */
+:root[data-theme="soraix-dark"] .soraix-jp-name {
+  font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+  font-weight: 900;
+  font-size: 0.94em;
+  letter-spacing: 0.04em;
+  color: #f4f2ee;
+}
+:root[data-theme="soraix-dark"] .soraix-brand .brand-mode {
+  font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+/* Monochrome Japanese kanji emblems inside ModeSwitcher dropdown on soraix-dark */
+.smooth-select-mode-noir {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.smooth-select-kanji-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  border: 1px solid rgba(217, 38, 56, 0.6);
+  background: rgba(217, 38, 56, 0.16);
+  color: #f4f2ee;
+  font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1;
+  flex: 0 0 auto;
+}
+.smooth-select-option.is-selected .smooth-select-kanji-badge {
+  background: #d92638;
+  border-color: #d92638;
+  color: #ffffff;
+}
+.smooth-select-trigger .smooth-select-kanji-badge {
+  width: 18px;
+  height: 18px;
+  font-size: 10px;
+}
+
+/* Fix hovered anime detail dialog (.card-preview) stacking above sibling cards & sections (below sticky header z-index: 60) */
+.anime-section:has(.anime-card:is(:hover, :focus-within)),
+.home-content > section:has(.anime-card:is(:hover, :focus-within)) {
+  position: relative;
+  z-index: 25;
+}
+.anime-card:is(:hover, :focus-within) {
+  z-index: 40;
+}
+.card-preview {
+  z-index: 50;
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  backdrop-filter: blur(24px) saturate(160%);
+}
+.anime-grid .anime-card:hover .card-preview {
+  animation: soraix-anime-drop 240ms var(--ios-spring) 0.25s both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .anime-grid .anime-card:hover .card-preview {
+    animation: none;
+  }
+}

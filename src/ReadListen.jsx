@@ -2,12 +2,17 @@ import React from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useResource, NetworkState } from "./services/live";
 import { useUniverse } from "./contentMode";
+import SmoothSelect from "./SmoothSelect";
 
 export default function ReadListen() {
   const [params, setParams] = useSearchParams();
-  const kind = ["manga", "manhwa", "manhua"].includes(params.get("kind"))
+  const kindParam = ["manga", "manhwa", "manhua"].includes(params.get("kind"))
     ? params.get("kind")
     : "manga";
+  const [kind, setKind] = React.useState(kindParam);
+  React.useEffect(() => {
+    setKind(kindParam);
+  }, [kindParam]);
   const page = Math.max(1, Number(params.get("page")) || 1);
   const { setMode } = useUniverse();
   const live = useResource(
@@ -52,11 +57,17 @@ export default function ReadListen() {
           placeholder="Search your favourite title"
           defaultValue={params.get("q") || ""}
         />
-        <select name="kind" aria-label="Story type" defaultValue={kind}>
-          <option value="manga">Manga</option>
-          <option value="manhwa">Manhwa</option>
-          <option value="manhua">Manhua</option>
-        </select>
+        <SmoothSelect
+          name="kind"
+          ariaLabel="Story type"
+          value={kind}
+          onChange={setKind}
+          options={[
+            { value: "manga", label: "Manga" },
+            { value: "manhwa", label: "Manhwa" },
+            { value: "manhua", label: "Manhua" },
+          ]}
+        />
         <button className="button primary">Find chapters</button>
       </form>
       {live.data ? (

@@ -5,6 +5,7 @@ import { useResource, NetworkState } from "./services/live";
 import HostedPlayer from "./HostedPlayer";
 import EpisodeControls from "./EpisodeControls";
 import { togglePlayerFullscreen } from "./playerFullscreen";
+import SmoothSelect from "./SmoothSelect";
 
 const EXTERNAL_PLAYER_ORIGINS = new Set([
   "https://filesforever.link",
@@ -259,24 +260,22 @@ export default function DirectEpisode({
           <div className="server-toolbar-head">
             <label>
               Playback server{" "}
-              <select
-                aria-label={language === "sub" ? "SUB server" : "Dub server"}
+              <SmoothSelect
+                ariaLabel={language === "sub" ? "SUB server" : "Dub server"}
                 value={embedded || "native"}
-                onChange={(e) => selectServer(e.target.value)}
-              >
-                <option
-                  value="native"
-                  disabled={!live.data.media.sources?.length}
-                >
-                  SoraiX native player
-                  {!live.data.media.sources?.length ? " (unavailable)" : ""}
-                </option>
-                {(live.data.media.servers || []).map((s) => (
-                  <option key={s.url} value={s.url}>
-                    {s.name} · external player
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => selectServer(val)}
+                options={[
+                  {
+                    value: "native",
+                    disabled: !live.data.media.sources?.length,
+                    label: `SoraiX native player${!live.data.media.sources?.length ? " (unavailable)" : ""}`,
+                  },
+                  ...(live.data.media.servers || []).map((s) => ({
+                    value: s.url,
+                    label: `${s.name} · external player`,
+                  })),
+                ]}
+              />
             </label>
             <small role="status">
               {live.data.media.servers?.length

@@ -10,6 +10,8 @@ import "./styles.css";
 import './themes.css';
 import './glass-refinements.css';
 import './pearl-theme.css';
+import './soraix-dark-theme.css';
+import './smooth-ui.css';
 class ErrorBoundary extends React.Component {
   state = { error: false };
   static getDerivedStateFromError() {

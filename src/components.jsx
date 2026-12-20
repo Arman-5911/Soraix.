@@ -1,6 +1,6 @@
 import { artworkUrl, artworkSrcSet } from "./artwork";
 import Brand from "./Brand";
-import ThemePicker, { THEMES } from "./ThemePicker";
+import ThemePicker, { getVisibleThemes, ThemeCodeForm } from "./ThemePicker";
 import React, { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -267,7 +267,7 @@ export const navItems = [
   ["Schedule", "/schedule"],
 ];
 export function Header() {
-  const { language, setLanguage, watchlist, theme, setTheme, notify } =
+  const { language, setLanguage, watchlist, theme, setTheme, unlockedThemes, notify } =
     useApp();
   const [menu, setMenu] = useState(false),
     [search, setSearch] = useState(false),
@@ -386,7 +386,7 @@ export function Header() {
           <div className="settings-panel">
             <h3>Make yourself at home</h3>
             <p>Choose your atmosphere</p>
-            {THEMES.map(([t, name]) => (
+            {getVisibleThemes(unlockedThemes).map(([t, name]) => (
               <button
                 className={theme === t ? "selected" : ""}
                 key={t}
@@ -398,6 +398,7 @@ export function Header() {
                 {name} {theme === t && <Check size={14} />}
               </button>
             ))}
+            <ThemeCodeForm onApplied={() => setSettings(false)} />
           </div>
         )}
       </header>

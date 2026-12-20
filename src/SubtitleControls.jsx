@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Captions, X } from "lucide-react";
 import { subtitleToVtt } from "./subtitles";
+import SmoothSelect from "./SmoothSelect";
 
 export default function SubtitleControls({ video, animeId, episode, audio }) {
   const [open, setOpen] = useState(false);
@@ -203,18 +204,18 @@ export default function SubtitleControls({ video, animeId, episode, audio }) {
           </div>
           <label>
             Caption track
-            <select
-              aria-label="Caption track"
+            <SmoothSelect
+              ariaLabel="Caption track"
               value={selected}
-              onChange={(e) => select(Number(e.target.value))}
-            >
-              <option value={-1}>Off</option>
-              {tracks.map((t, i) => (
-                <option key={i} value={i}>
-                  {t.label || t.language || `Track ${i + 1}`}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => select(Number(val))}
+              options={[
+                { value: -1, label: "Off" },
+                ...tracks.map((t, i) => ({
+                  value: i,
+                  label: t.label || t.language || `Track ${i + 1}`,
+                })),
+              ]}
+            />
           </label>
           {!tracks.length && (
             <p>

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useLocal } from "./store";
 import { explainImage, NARRATION_LANGUAGES, speechChunks } from "./narration";
+import SmoothSelect from "./SmoothSelect";
 
 export default function ChapterNarration({
   chapterId,
@@ -220,75 +221,71 @@ export default function ChapterNarration({
       <div className="narration-settings">
         <label>
           Experience
-          <select
-            aria-label="Narration mode"
+          <SmoothSelect
+            ariaLabel="Narration mode"
             value={mode}
             disabled={busy}
-            onChange={(e) => {
+            onChange={(val) => {
               stopSpeech();
-              setMode(e.target.value);
+              setMode(val);
               setMessage("");
             }}
-          >
-            <option value="free">Free · page text read-aloud</option>
-            <option value="ai">AI · picture explanation</option>
-          </select>
+            options={[
+              { value: "free", label: "Free · page text read-aloud" },
+              { value: "ai", label: "AI · picture explanation" },
+            ]}
+          />
         </label>
         <label>
           {mode === "free" ? "Printed text language" : "Explanation language"}
-          <select
-            aria-label="Narration language"
+          <SmoothSelect
+            ariaLabel="Narration language"
             value={language}
             disabled={busy}
-            onChange={(e) => {
+            onChange={(val) => {
               stopSpeech();
-              setLanguage(e.target.value);
+              setLanguage(val);
               setMessage("");
             }}
-          >
-            {NARRATION_LANGUAGES.map(([code, name]) => (
-              <option key={code} value={code}>
-                {name}
-              </option>
-            ))}
-          </select>
+            options={NARRATION_LANGUAGES.map(([code, name]) => ({
+              value: code,
+              label: name,
+            }))}
+          />
         </label>
         <label>
           Voice
-          <select
-            aria-label="Narration voice"
+          <SmoothSelect
+            ariaLabel="Narration voice"
             value={voice?.voiceURI || ""}
-            onChange={(e) => {
+            onChange={(val) => {
               stopSpeech();
-              setVoiceURI(e.target.value);
+              setVoiceURI(val);
             }}
-          >
-            {!availableVoices.length && (
-              <option value="">No matching device voice</option>
-            )}
-            {availableVoices.map((v) => (
-              <option key={v.voiceURI} value={v.voiceURI}>
-                {v.name}
-              </option>
-            ))}
-          </select>
+            options={
+              !availableVoices.length
+                ? [{ value: "", label: "No matching device voice" }]
+                : availableVoices.map((v) => ({
+                    value: v.voiceURI,
+                    label: v.name,
+                  }))
+            }
+          />
         </label>
         <label>
           Speed
-          <select
-            aria-label="Narration speed"
+          <SmoothSelect
+            ariaLabel="Narration speed"
             value={rate}
-            onChange={(e) => {
+            onChange={(val) => {
               stopSpeech();
-              setRate(Number(e.target.value));
+              setRate(Number(val));
             }}
-          >
-            {[0.75, 1, 1.25, 1.5, 2].map((n) => (
-              <option key={n} value={n}>
-                {n}×
-              </option>
-            ))}
-          </select>
+            options={[0.75, 1, 1.25, 1.5, 2].map((n) => ({
+              value: n,
+              label: `${n}×`,
+            }))}
+          />
         </label>
       </div>
       {mode === "ai" ? (

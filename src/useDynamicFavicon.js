@@ -7,6 +7,12 @@ const FAVICON_SEQUENCE = [
   "/brand/logo-portal.svg?icon=portal&v=2",
 ];
 
+const DARK_FAVICON_SEQUENCE = [
+  "/brand/dark-discovery.svg?icon=discovery&v=1",
+  "/brand/dark-sky-s.svg?icon=sky-s&v=1",
+  "/brand/dark-portal.svg?icon=portal&v=1",
+];
+
 const FAVICON_INTERVAL_MS = 7000;
 
 function replaceSvgFavicon(href) {
@@ -28,20 +34,21 @@ function replaceSvgFavicon(href) {
   document.head.appendChild(link);
 }
 
-export function useDynamicFavicon() {
+export function useDynamicFavicon(theme = "glass") {
   useEffect(() => {
     if (typeof document === "undefined" || typeof window === "undefined") return;
 
+    const sequence = theme === "soraix-dark" ? DARK_FAVICON_SEQUENCE : FAVICON_SEQUENCE;
     let index = 0;
-    replaceSvgFavicon(FAVICON_SEQUENCE[index]);
+    replaceSvgFavicon(sequence[index]);
 
     const timer = window.setInterval(() => {
-      index = (index + 1) % FAVICON_SEQUENCE.length;
-      replaceSvgFavicon(FAVICON_SEQUENCE[index]);
+      index = (index + 1) % sequence.length;
+      replaceSvgFavicon(sequence[index]);
     }, FAVICON_INTERVAL_MS);
 
     return () => {
       window.clearInterval(timer);
     };
-  }, []);
+  }, [theme]);
 }

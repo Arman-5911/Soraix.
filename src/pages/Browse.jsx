@@ -17,6 +17,7 @@ import {
 import { genres } from "../services/catalog";
 import { AnimeCard, Empty } from "../components";
 import { useResource, NetworkState, Freshness } from "../services/live";
+import SmoothSelect from "../SmoothSelect";
 const labels = {
   "/movies": "Movie night starts here.",
   "/tv": "One more episode.",
@@ -187,12 +188,12 @@ export default function Browse() {
           >
             <SlidersHorizontal size={15} /> Filters
           </button>
-          <select
-            aria-label="Sort anime"
+          <SmoothSelect
+            ariaLabel="Sort anime"
+            align="right"
             value={filters.sort || "Most Popular"}
-            onChange={(e) => update("sort", e.target.value)}
-          >
-            {[
+            onChange={(val) => update("sort", val)}
+            options={[
               "Default",
               "Most Popular",
               "Trending",
@@ -202,10 +203,8 @@ export default function Browse() {
               "Release Date",
               "Recently Updated",
               "Recently Added",
-            ].map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </select>
+            ].map((s) => ({ value: s, label: s }))}
+          />
         </div>
       </div>
       {pathname === "/most-popular" && (
@@ -239,19 +238,18 @@ export default function Browse() {
             {Object.entries(fields).map(([key, options]) => (
               <label key={key}>
                 {key === "rating" ? "Minimum score" : key}
-                <select
-                  aria-label={key === "rating" ? "Minimum score" : key}
+                <SmoothSelect
+                  ariaLabel={key === "rating" ? "Minimum score" : key}
                   value={params.get(key) || ""}
-                  onChange={(e) => update(key, e.target.value)}
-                >
-                  <option value="">Any {key}</option>
-                  {options.map((o) => (
-                    <option key={o} value={o}>
-                      {o}
-                      {key === "rating" ? "+" : ""}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(val) => update(key, val)}
+                  options={[
+                    { value: "", label: `Any ${key}` },
+                    ...options.map((o) => ({
+                      value: o,
+                      label: `${o}${key === "rating" ? "+" : ""}`,
+                    })),
+                  ]}
+                />
               </label>
             ))}
           </div>

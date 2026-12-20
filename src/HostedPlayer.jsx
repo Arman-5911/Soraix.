@@ -10,6 +10,7 @@ import {
 import { useApp, useLocal } from "./store";
 import { IconButton } from "./components";
 import { togglePlayerFullscreen } from "./playerFullscreen";
+import SmoothSelect from "./SmoothSelect";
 import SubtitleControls from "./SubtitleControls";
 import EpisodeControls from "./EpisodeControls";
 
@@ -447,53 +448,51 @@ export default function HostedPlayer({
         <IconButton label="Forward 10 seconds" onClick={() => seek(10)}>
           <RotateCw size={18} />
         </IconButton>
-        <select
-          aria-label="Video source and quality"
+        <SmoothSelect
+          ariaLabel="Video source and quality"
           value={source}
-          onChange={(e) => {
+          placement="auto"
+          onChange={(val) => {
             resume.current = video.current.currentTime;
             setError(false);
-            setSource(Number(e.target.value));
+            setSource(Number(val));
           }}
-        >
-          {media.sources.map((s, i) => (
-            <option value={i} key={s.url}>
-              {s.server || "Primary"} / {s.quality} · {s.language}
-            </option>
-          ))}
-        </select>
+          options={media.sources.map((s, i) => ({
+            value: i,
+            label: `${s.server || "Primary"} / ${s.quality} · ${s.language}`,
+          }))}
+        />
         {!!levels.length && (
-          <select
-            aria-label="Streaming quality"
+          <SmoothSelect
+            ariaLabel="Streaming quality"
             value={quality}
-            onChange={(e) => {
-              const next = Number(e.target.value);
+            placement="auto"
+            onChange={(val) => {
+              const next = Number(val);
               setQuality(next);
               if (hls.current) hls.current.currentLevel = next;
             }}
-          >
-            <option value={-1}>Auto quality</option>
-            {levels.map((l) => (
-              <option key={l.index} value={l.index}>
-                {l.label}
-              </option>
-            ))}
-          </select>
+            options={[
+              { value: -1, label: "Auto quality" },
+              ...levels.map((l) => ({ value: l.index, label: l.label })),
+            ]}
+          />
         )}
-        <select
-          aria-label="Playback speed"
+        <SmoothSelect
+          ariaLabel="Playback speed"
           value={speed}
-          onChange={(e) => {
-            setSpeed(Number(e.target.value));
-            video.current.playbackRate = Number(e.target.value);
+          placement="auto"
+          align="right"
+          onChange={(val) => {
+            const next = Number(val);
+            setSpeed(next);
+            video.current.playbackRate = next;
           }}
-        >
-          {[0.5, 0.75, 1, 1.25, 1.5, 2].map((n) => (
-            <option value={n} key={n}>
-              {n}×
-            </option>
-          ))}
-        </select>
+          options={[0.5, 0.75, 1, 1.25, 1.5, 2].map((n) => ({
+            value: n,
+            label: `${n}×`,
+          }))}
+        />
         <IconButton
           label="Picture in picture"
           onClick={async () => {
