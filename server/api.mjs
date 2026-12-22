@@ -250,24 +250,39 @@ export async function resolveMedia(
     });
   };
   if (language === "hi") {
-    if (!includeExtras) return resolveHindi(id, number);
+    if (!includeExtras) return resolveHindi(id, number, "hi", knownAnime);
     const [primary, salt, extras] = await Promise.allSettled([
-      resolveHindi(id, number),
+      resolveHindi(id, number, "hi", knownAnime),
       animeSaltServers(id, number, "hi", knownAnime),
       resolveExtraServers(id, number, "hi", anilistId),
     ]);
     const saltList = salt.status === "fulfilled" ? salt.value : [];
     const extraList = extras.status === "fulfilled" ? extras.value : [];
     if (primary.status === "fulfilled") {
+      const mergedServers = dedupe([
+        ...(primary.value.media.servers || []),
+        ...saltList,
+        ...extraList,
+      ]);
+      let sources = primary.value.media.sources || [];
+      let provider = primary.value.provider;
+      if (!sources.length) {
+        const ravokHash = extractRavokHash(mergedServers);
+        const nativeSource = ravokHash
+          ? await resolveRavokHls(ravokHash, "hi")
+          : null;
+        if (nativeSource) {
+          sources = [nativeSource];
+          provider = "SoraiX Native Hindi HLS";
+        }
+      }
       return {
         ...primary.value,
+        provider,
         media: {
           ...primary.value.media,
-          servers: dedupe([
-            ...(primary.value.media.servers || []),
-            ...saltList,
-            ...extraList,
-          ]),
+          sources,
+          servers: mergedServers,
         },
       };
     }
@@ -294,13 +309,16 @@ export async function resolveMedia(
         },
       };
     }
-    throw primary.reason;
+    const status = primary.reason?.status;
+    if (status === 404)
+      throw new ApiError("Hindi dub is not available for this episode yet.", 404);
+    throw new ApiError("Hindi servers are temporarily busy. Please try again.", 502);
   }
   if (language === "sub" || language === "dub") {
     const isDonghua = knownAnime?.country === "CN";
     const [primary, backups, salt, extras, donghua] = await Promise.allSettled([
       language === "dub"
-        ? resolveHindi(id, number, "dub")
+        ? resolveHindi(id, number, "dub", knownAnime)
         : resolveEpisode(id, number, "sub"),
       subBackupServers(id, number, language),
       includeExtras

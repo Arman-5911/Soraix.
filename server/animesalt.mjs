@@ -1,11 +1,42 @@
 import { load } from "cheerio";
 import { detail } from "./anilist.mjs";
 
-const MIRRORS = [
+const DEFAULT_MIRRORS = [
   "https://animesalt.cx",
+  "https://animesalt.at",
   "https://animesky.app",
   "https://watchanimeworld.one",
 ];
+
+function getMirrors() {
+  const raw = String(process.env.ANIMESALT_MIRRORS || "").trim();
+  if (!raw) return DEFAULT_MIRRORS;
+  const list = raw
+    .split(",")
+    .map((entry) => {
+      try {
+        const u = new URL(entry.trim());
+        if (
+          u.protocol !== "https:" ||
+          u.port ||
+          u.username ||
+          u.password ||
+          /^(localhost|127\.|10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|169\.254\.|\[?::1\]?)/i.test(
+            u.hostname,
+          )
+        ) {
+          return null;
+        }
+        return u.origin;
+      } catch {
+        return null;
+      }
+    })
+    .filter(Boolean);
+  return list.length ? [...new Set(list)].slice(0, 8) : DEFAULT_MIRRORS;
+}
+
+const MIRRORS = DEFAULT_MIRRORS;
 
 const ALLOWED_EMBED_HOSTS = new Set([
   "player.abyssplayer.com",
@@ -146,6 +177,23 @@ function expandAbyssMirrors(rawUrl, languageLabel) {
   ];
 }
 
+function decodeHtmlEntities(value) {
+  return String(value || "")
+    .replace(/&#0*38;|&amp;/gi, "&")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#0*39;|&apos;/gi, "'");
+}
+
+function decodeBase64Json(encodedRaw) {
+  const cleaned = decodeURIComponent(decodeHtmlEntities(encodedRaw))
+    .replace(/\s+/g, "")
+    .replace(/-/g, "+")
+    .replace(/_/g, "/");
+  const padded = cleaned + "=".repeat((4 - (cleaned.length % 4)) % 4);
+  const decoded = Buffer.from(padded, "base64").toString("utf8");
+  return JSON.parse(decoded);
+}
+
 export function extractAnimeSaltServers(html, language = "hi") {
   const $ = load(html);
   const servers = new Map();
@@ -157,9 +205,9 @@ export function extractAnimeSaltServers(html, language = "hi") {
   };
 
   const targetMatches = {
-    hi: /\bhindi\b/i,
-    dub: /\benglish\b/i,
-    sub: /\bjapanese\b/i,
+    hi: /\b(hindi|hin)\b/i,
+    dub: /\b(english|eng)\b/i,
+    sub: /\b(japanese|jpn|sub)\b/i,
   };
   const matchLang = targetMatches[language];
   const langLabel =
@@ -171,15 +219,29 @@ export function extractAnimeSaltServers(html, language = "hi") {
 
   const dataLinks = [];
   $("iframe").each((_, el) => {
-    const src = $(el).attr("src") || "";
-    const dataSrc = $(el).attr("data-src") || "";
+    const src = decodeHtmlEntities($(el).attr("src") || "");
+    const dataSrc = decodeHtmlEntities($(el).attr("data-src") || "");
     for (const candidate of [src, dataSrc]) {
       if (!candidate) continue;
       if (candidate.includes("data=")) {
         dataLinks.push(candidate);
       } else {
         const ravok = normalizeRavokEmbed(candidate);
-        if (ravok) add(ravok, "Ravok · Multi-Audio (HI/EN/JA)", "embed");
+        if (ravok) {
+          add(ravok, "Ravok · Multi-Audio (HI/EN/JA)", "embed");
+          continue;
+        }
+        const safe = safeEmbedUrl(candidate);
+        if (safe) {
+          const host = new URL(safe).hostname;
+          if (ABYSS_HOSTS.has(host)) {
+            for (const entry of expandAbyssMirrors(safe, langLabel)) {
+              add(entry.url, entry.name, entry.protocol);
+            }
+          } else {
+            add(safe, `${host} · ${langLabel}`, "embed");
+          }
+        }
       }
     }
   });
@@ -201,16 +263,15 @@ export function extractAnimeSaltServers(html, language = "hi") {
 
   for (const rawLink of dataLinks) {
     try {
-      const encodedRaw = rawLink.split("data=")[1]?.split(/[&"'\s]/)[0];
+      const encodedRaw = decodeHtmlEntities(rawLink).split("data=")[1]?.split(/[&"'\s]/)[0];
       if (!encodedRaw) continue;
-      const encoded = decodeURIComponent(encodedRaw);
-      const decoded = Buffer.from(encoded, "base64").toString("utf8");
-      const items = JSON.parse(decoded);
+      const items = decodeBase64Json(encodedRaw);
       if (!Array.isArray(items)) continue;
       for (const item of items) {
         const lang = String(item?.language || "");
         if (!matchLang || !matchLang.test(lang)) continue;
-        for (const entry of expandAbyssMirrors(item?.link, langLabel)) {
+        const normalizedLink = normalizeRavokEmbed(item?.link) || item?.link;
+        for (const entry of expandAbyssMirrors(normalizedLink, langLabel)) {
           add(entry.url, entry.name, entry.protocol);
         }
       }
@@ -219,13 +280,7 @@ export function extractAnimeSaltServers(html, language = "hi") {
     }
   }
 
-  const list = [...servers.values()];
-  list.sort((a, b) => {
-    const aMulti = a.name.includes("Multi-Audio") ? 1 : 0;
-    const bMulti = b.name.includes("Multi-Audio") ? 1 : 0;
-    return aMulti - bMulti;
-  });
-  return list;
+  return sortServers(servers.values());
 }
 
 async function cached(cacheKey, ttl, loader, emptyTtl = ttl) {
@@ -255,15 +310,62 @@ async function cached(cacheKey, ttl, loader, emptyTtl = ttl) {
   return job;
 }
 
-async function fetchHtml(url) {
+const MAX_HTML_BYTES = 2 * 1024 * 1024;
+
+function isAllowedMirrorOrigin(origin, allowedMirrors) {
+  return allowedMirrors.includes(origin);
+}
+
+async function fetchHtml(url, allowedMirrors = getMirrors()) {
+  let currentUrl;
   try {
-    const response = await fetch(url, {
-      headers: BROWSER_HEADERS,
-      redirect: "follow",
-      signal: AbortSignal.timeout(4500),
-    });
-    if (!response.ok) return "";
-    return await response.text();
+    currentUrl = new URL(url);
+  } catch {
+    return "";
+  }
+  if (
+    currentUrl.protocol !== "https:" ||
+    currentUrl.port ||
+    currentUrl.username ||
+    currentUrl.password ||
+    !isAllowedMirrorOrigin(currentUrl.origin, allowedMirrors)
+  ) {
+    return "";
+  }
+  try {
+    for (let hop = 0; hop < 3; hop += 1) {
+      const response = await fetch(currentUrl.href, {
+        headers: BROWSER_HEADERS,
+        redirect: "manual",
+        signal: AbortSignal.timeout(5000),
+      });
+      if (response.status >= 300 && response.status < 400) {
+        const location = response.headers.get("location");
+        if (!location) return "";
+        const nextUrl = new URL(location, currentUrl);
+        if (
+          nextUrl.protocol !== "https:" ||
+          nextUrl.port ||
+          nextUrl.username ||
+          nextUrl.password ||
+          !isAllowedMirrorOrigin(nextUrl.origin, allowedMirrors)
+        ) {
+          return "";
+        }
+        currentUrl = nextUrl;
+        continue;
+      }
+      if (!response.ok || !response.body) return "";
+      const chunks = [];
+      let total = 0;
+      for await (const chunk of response.body) {
+        total += chunk.length;
+        if (total > MAX_HTML_BYTES) return "";
+        chunks.push(chunk);
+      }
+      return Buffer.concat(chunks).toString("utf8");
+    }
+    return "";
   } catch {
     return "";
   }
@@ -394,8 +496,9 @@ async function findSeriesOnOrigin(origin, anime) {
 }
 
 async function findSeries(anime) {
+  const mirrors = getMirrors();
   const results = await Promise.allSettled(
-    MIRRORS.map((origin) => findSeriesOnOrigin(origin, anime)),
+    mirrors.map((origin) => findSeriesOnOrigin(origin, anime)),
   );
   for (const r of results) {
     if (r.status === "fulfilled" && r.value) return r.value;
@@ -411,20 +514,61 @@ function sortServers(list) {
   });
 }
 
+function parseSeriesEpisodeUrl(html, origin, slug, season, ep) {
+  if (!html) return null;
+  const host = new URL(origin).hostname.replace(/\./g, "\\.");
+  const escapedSlug = slug.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const patterns = [
+    new RegExp(`https://${host}/episode/${escapedSlug}-${season}x${ep}/?`, "i"),
+    new RegExp(`/episode/${escapedSlug}-${season}x${ep}/?`, "i"),
+    ...(season === 1
+      ? [
+          new RegExp(`https://${host}/episode/${escapedSlug}-(?:episode-)?${ep}/?`, "i"),
+          new RegExp(`/episode/${escapedSlug}-(?:episode-)?${ep}/?`, "i"),
+        ]
+      : [
+          new RegExp(
+            `https://${host}/episode/${escapedSlug}-season-${season}-episode-${ep}/?`,
+            "i",
+          ),
+          new RegExp(
+            `/episode/${escapedSlug}-season-${season}-episode-${ep}/?`,
+            "i",
+          ),
+        ]),
+  ];
+  for (const re of patterns) {
+    const match = html.match(re);
+    if (match) {
+      const raw = match[0];
+      return raw.startsWith("http")
+        ? raw.endsWith("/")
+          ? raw
+          : `${raw}/`
+        : `${origin}${raw.endsWith("/") ? raw : `${raw}/`}`;
+    }
+  }
+  return null;
+}
+
 async function loadDirectCandidateServers(anime, ep, language) {
   const isMovie = anime?.type === "Movie";
   const season = isMovie ? null : detectSeasonNumber(anime);
   const slugs = directSlugs(anime);
   if (!slugs.length) return [];
 
+  const mirrors = getMirrors();
   const urls = [];
-  for (const origin of MIRRORS) {
+  for (const origin of mirrors) {
     for (const slug of slugs.slice(0, 2)) {
-      urls.push(
-        isMovie
-          ? `${origin}/movies/${slug}/`
-          : `${origin}/episode/${slug}-${season}x${ep}/`,
-      );
+      if (isMovie) {
+        urls.push(`${origin}/movies/${slug}/`);
+      } else {
+        urls.push(`${origin}/episode/${slug}-${season}x${ep}/`);
+        if (season === 1) {
+          urls.push(`${origin}/episode/${slug}-episode-${ep}/`);
+        }
+      }
     }
   }
 
@@ -433,7 +577,7 @@ async function loadDirectCandidateServers(anime, ep, language) {
       const html = await cached(
         `ephtml:${targetUrl}`,
         300_000,
-        () => fetchHtml(targetUrl),
+        () => fetchHtml(targetUrl, mirrors),
         15_000,
       );
       return html ? extractAnimeSaltServers(html, language) : [];
@@ -488,23 +632,50 @@ export async function animeSaltServers(
         return direct;
       }
 
-      // Fallback: search all 3 mirrors in parallel in case the slug differs.
+      // Fallback: search all mirrors in parallel in case the slug or episode pattern differs.
       const merged = new Map(direct.map((s) => [s.url, s]));
+      const mirrors = getMirrors();
       const seriesResults = await Promise.allSettled(
-        MIRRORS.map(async (origin) => {
+        mirrors.map(async (origin) => {
           const series = await findSeriesOnOrigin(origin, anime);
           if (!series) return [];
-          const targetUrl =
+          let targetUrl =
             series.kind === "movies"
               ? series.url
               : `${series.origin}/episode/${series.slug}-${series.season || 1}x${ep}/`;
-          const html = await cached(
+          let html = await cached(
             `ephtml:${targetUrl}`,
             300_000,
-            () => fetchHtml(targetUrl),
+            () => fetchHtml(targetUrl, mirrors),
             15_000,
           );
-          return html ? extractAnimeSaltServers(html, language) : [];
+          let found = html ? extractAnimeSaltServers(html, language) : [];
+          if (!found.length && series.kind !== "movies") {
+            const seriesHtml = await cached(
+              `serieshtml:${series.url}`,
+              300_000,
+              () => fetchHtml(series.url, mirrors),
+              15_000,
+            );
+            const matchedUrl = parseSeriesEpisodeUrl(
+              seriesHtml,
+              series.origin,
+              series.slug,
+              series.season || 1,
+              ep,
+            );
+            if (matchedUrl && matchedUrl !== targetUrl) {
+              targetUrl = matchedUrl;
+              html = await cached(
+                `ephtml:${targetUrl}`,
+                300_000,
+                () => fetchHtml(targetUrl, mirrors),
+                15_000,
+              );
+              found = html ? extractAnimeSaltServers(html, language) : [];
+            }
+          }
+          return found;
         }),
       );
       for (const r of seriesResults) {

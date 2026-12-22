@@ -150,3 +150,52 @@ test("English-only titles are discovered without being advertised as Hindi", asy
     global.fetch = original;
   }
 });
+
+test("Hindi search retries with a fresh nonce and readHindi blocks disallowed hosts", async () => {
+  const { readHindi } = await import("../server/hindi-discovery.mjs");
+  await assert.rejects(() => readHindi("http://127.0.0.1:8080/internal"), /unavailable/);
+  await assert.rejects(() => readHindi("https://evil.example/page"), /unavailable/);
+
+  const original = global.fetch;
+  let searchCalls = 0;
+  let nonceCalls = 0;
+  global.fetch = async (url) => {
+    const value = String(url);
+    if (value.includes("admin-ajax")) {
+      searchCalls++;
+      if (searchCalls === 1) {
+        return new Response(JSON.stringify({ success: false }));
+      }
+      return new Response(
+        JSON.stringify({
+          success: true,
+          data: {
+            html: '<a href="/anime/nonce-retry-show/" title="Nonce Retry Show"></a>',
+          },
+        }),
+      );
+    }
+    if (value.includes("/anime/"))
+      return new Response(
+        '<h1><span>Nonce Retry Show</span></h1><meta property="article:tag" content="Hindi"><a href="/watch/nonce-retry-1/">Watch</a>',
+      );
+    if (value.includes("/watch/"))
+      return new Response(
+        '<a class="episode-list-item" href="/watch/nonce-retry-1/"><span class="episode-list-item-number">1</span></a>',
+      );
+    nonceCalls++;
+    return new Response(`{"search_actions":"nonce${nonceCalls}"}`);
+  };
+  try {
+    const result = await discoverHindi("nonce-retry-test", {
+      title: { english: "Nonce Retry Show" },
+      year: 2025,
+    });
+    assert.equal(result.episodes.length, 1);
+    assert.ok(searchCalls >= 2);
+    assert.ok(nonceCalls >= 1);
+  } finally {
+    global.fetch = original;
+  }
+});
+

@@ -8,9 +8,9 @@ const BROWSER_HEADERS = {
 };
 
 const AUDIO_MATCH = {
-  hi: { code: "hin", name: /hindi/i, label: "Hindi" },
-  dub: { code: "eng", name: /english/i, label: "English" },
-  sub: { code: "jpn", name: /japanese/i, label: "Japanese" },
+  hi: { codes: ["hi", "hin"], name: /hindi/i, label: "Hindi" },
+  dub: { codes: ["en", "eng"], name: /english/i, label: "English" },
+  sub: { codes: ["ja", "jpn"], name: /japanese/i, label: "Japanese" },
 };
 
 const hlsCache = new Map();
@@ -83,7 +83,7 @@ export function rewriteRavokManifest(text, base, audio = null) {
     const matchesTarget = (line) => {
       const lang = line.match(/LANGUAGE="([^"]+)"/i)?.[1]?.toLowerCase() || "";
       const name = line.match(/NAME="([^"]+)"/i)?.[1] || "";
-      return lang === target.code || target.name.test(name);
+      return target.codes.includes(lang) || target.name.test(name);
     };
     const matched = lines.some(
       (l) => l.startsWith("#EXT-X-MEDIA:TYPE=AUDIO") && matchesTarget(l),
@@ -179,7 +179,7 @@ export async function resolveRavokHls(hash, language = "hi") {
       if (!response.ok) return null;
       const data = await response.json();
       if (!data?.hls || !data?.videoSource) return null;
-      const masterUrl = ravokUrl(data.videoSource);
+      const masterUrl = ravokUrl(new URL(data.videoSource, RAVOK_ORIGIN).href);
 
       const m3u8Res = await fetch(masterUrl, {
         headers: BROWSER_HEADERS,

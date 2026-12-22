@@ -81,3 +81,20 @@ test("generic dub server labels are usable only with English-only title evidence
   assert.equal(extractDubServers(html, "dub").length, 0);
   assert.equal(extractDubServers(html, "dub", true)[0].url, url);
 });
+
+test("dub servers accept root abyssplayer.com, bare iframes, zephyrix normalization, and HIN label", () => {
+  const hash = "7b12343400ce0c1454ad4bc3860602b9";
+  const html = `
+    <button data-embed-id="dub:${Buffer.from("https://abyssplayer.com/rootId").toString("base64")}">HIN Mirror</button>
+    <iframe src="https://play.zephyrix.org/video/${hash}"></iframe>
+    <iframe data-src="https://filesforever.link/embed/bare1"></iframe>
+    <iframe src="https://evil.example/embed/nope"></iframe>
+  `;
+  const urls = extractDubServers(html, "hi").map((s) => s.url);
+  assert.ok(urls.includes("https://abyssplayer.com/rootId"));
+  assert.ok(urls.includes(`https://ravok.buzz/video/${hash}`));
+  assert.ok(urls.includes("https://filesforever.link/embed/bare1"));
+  assert.ok(urls.every((u) => !u.includes("zephyrix.org")));
+  assert.ok(urls.every((u) => !u.includes("evil.example")));
+});
+

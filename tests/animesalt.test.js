@@ -65,3 +65,29 @@ test("extractAnimeSaltServers handles URL-encoded AnimeSky payloads and rewrites
   assert.ok(hi.some((s) => s.url === `https://ravok.buzz/video/${hash}`));
   assert.ok(hi.every((s) => !s.url.includes("zephyrix.org")));
 });
+
+test("extractAnimeSaltServers decodes URL-safe base64 with HTML entities, HIN labels, bare iframes, and zephyrix inside data", () => {
+  const hash = "9a12343400ce0c1454ad4bc3860602b9";
+  const rawBase64 = Buffer.from(
+    JSON.stringify([
+      { language: "HIN", link: `https://play.zephyrix.org/video/${hash}` },
+      { language: "English", link: "https://player.abyssplayer.com/engOnly1" },
+    ]),
+  )
+    .toString("base64")
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+  const html = `
+    <iframe data-src="https://animesalt.at/player.php?lang=1&amp;data=${rawBase64}"></iframe>
+    <iframe src="https://player.abyssplayer.com/directMirror"></iframe>
+    <iframe src="https://untrusted.example/embed/blocked"></iframe>
+  `;
+  const hi = extractAnimeSaltServers(html, "hi");
+  assert.ok(hi.some((s) => s.url === `https://ravok.buzz/video/${hash}`));
+  assert.ok(hi.some((s) => s.url === "https://player.abyssplayer.com/directMirror"));
+  assert.ok(hi.every((s) => !s.url.includes("zephyrix.org")));
+  assert.ok(hi.every((s) => !s.url.includes("engOnly1")));
+  assert.ok(hi.every((s) => !s.url.includes("untrusted.example")));
+});
+

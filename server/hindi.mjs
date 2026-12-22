@@ -33,30 +33,17 @@ export function extractDubServers(html, language = "hi", englishOnly = false) {
     "desidubanime.p2pplay.pro",
     "player.abyssplayer.com",
     "play.abyssplayer.com",
+    "abyssplayer.com",
     "vidmoly.org",
     "ravok.buzz",
   ]);
-  $("[data-embed-id]").each((_, el) => {
-    const node = $(el);
+  const addSafe = (raw, name) => {
     try {
-      const decoded = Buffer.from(
-        node.attr("data-embed-id").split(":")[1] || "",
-        "base64",
-      )
-        .toString("utf8")
-        .trim();
-      // Some published options contain an iframe, not a bare URL.
-      // Extract only its src; never render provider HTML in our page.
-      const url = new URL(
-        decoded.startsWith("<")
-          ? load(decoded)("iframe").first().attr("src")
-          : decoded,
+      const normalized = String(raw || "").replace(
+        /^https:\/\/play\.zephyrix\.org\/video\/([a-f0-9]{32})$/i,
+        (_, hash) => `https://ravok.buzz/video/${hash.toLowerCase()}`,
       );
-      const name = node.text().trim() || url.hostname;
-      const english = /\b(english|eng)\b/i.test(name);
-      if (language === "dub" && !english && !englishOnly) return;
-      if (language === "hi" && english && !/\b(hindi|multi)\b/i.test(name))
-        return;
+      const url = new URL(normalized);
       if (
         url.protocol !== "https:" ||
         !hosts.has(url.hostname) ||
@@ -71,16 +58,49 @@ export function extractDubServers(html, language = "hi", englishOnly = false) {
           name,
         });
     } catch {}
+  };
+  $("[data-embed-id]").each((_, el) => {
+    const node = $(el);
+    try {
+      const decoded = Buffer.from(
+        node.attr("data-embed-id").split(":")[1] || "",
+        "base64",
+      )
+        .toString("utf8")
+        .trim();
+      // Some published options contain an iframe, not a bare URL.
+      // Extract only its src; never render provider HTML in our page.
+      const candidate = decoded.startsWith("<")
+        ? load(decoded)("iframe").first().attr("src")
+        : decoded;
+      const name = node.text().trim() || new URL(candidate).hostname;
+      const english = /\b(english|eng)\b/i.test(name);
+      if (language === "dub" && !english && !englishOnly) return;
+      if (language === "hi" && english && !/\b(hindi|hin|multi)\b/i.test(name))
+        return;
+      addSafe(candidate, name);
+    } catch {}
+  });
+  $("iframe").each((_, el) => {
+    const src = $(el).attr("src") || "";
+    const dataSrc = $(el).attr("data-src") || "";
+    for (const candidate of [src, dataSrc]) {
+      if (!candidate) continue;
+      try {
+        const host = new URL(candidate).hostname;
+        addSafe(candidate, `${host} · ${language === "dub" ? "English DUB" : "Hindi DUB"}`);
+      } catch {}
+    }
   });
   return [...servers.values()];
 }
-export async function resolveHindi(id, number, language = "hi") {
+export async function resolveHindi(id, number, language = "hi", knownAnime = null) {
   if (!["hi", "dub"].includes(language))
     throw new ApiError("Invalid dub language.", 400);
   const track = language === "dub" ? "en" : "hi";
   const library = await (language === "dub"
-    ? englishLibrary(id)
-    : hindiLibrary(id));
+    ? englishLibrary(id, knownAnime)
+    : hindiLibrary(id, knownAnime));
   if (!library.episodes.some((e) => e.number === number))
     throw new ApiError(`${track === "en" ? "English" : "Hindi"} dub is not available for this episode.`, 404);
   const entry = library.episodes.find((e) => e.number === number);
@@ -111,11 +131,15 @@ export async function resolveHindi(id, number, language = "hi") {
     if (!url.pathname.endsWith(".m3u8"))
       throw new ApiError("Hindi stream host is unsupported.", 502);
     const manifest = await read(url.href);
-    if (
-      !manifest.startsWith("#EXTM3U") ||
-      !new RegExp(`TYPE=AUDIO[^\\n]*LANGUAGE="${track}"`).test(manifest)
-    )
-      throw new ApiError("This stream has no verified Hindi audio track.", 404);
+    const trackPattern =
+      track === "en"
+        ? /TYPE=AUDIO[^\n]*(?:LANGUAGE="(?:en|eng)"|NAME="[^"]*english[^"]*")/i
+        : /TYPE=AUDIO[^\n]*(?:LANGUAGE="(?:hi|hin)"|NAME="[^"]*hindi[^"]*")/i;
+    if (!manifest.startsWith("#EXTM3U") || !trackPattern.test(manifest))
+      throw new ApiError(
+        `This stream has no verified ${track === "en" ? "English" : "Hindi"} audio track.`,
+        404,
+      );
     if (language === "dub" && !servers.some((server) => server.url === embed)) {
       servers.push({
         name: "Vidmoly · English / multi-audio",
