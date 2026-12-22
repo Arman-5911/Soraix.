@@ -13,6 +13,11 @@ import { togglePlayerFullscreen } from "./playerFullscreen";
 import SmoothSelect from "./SmoothSelect";
 import SubtitleControls from "./SubtitleControls";
 import EpisodeControls from "./EpisodeControls";
+import {
+  formatTimestamp,
+  getEpisodeResumePosition,
+  MIN_RESUME_SECONDS,
+} from "./watchProgress";
 
 export default function HostedPlayer({
   anime,
@@ -25,15 +30,18 @@ export default function HostedPlayer({
   fullscreenRef,
   onPlaybackFailure,
 }) {
-  const { history, saveProgress, notify } = useApp();
+  const { history, episodeProgress, saveProgress, notify } = useApp();
+  const historyEntry = history.find((h) => String(h.id) === String(anime.id));
+  const savedResume = getEpisodeResumePosition({
+    episodeProgress,
+    historyEntry,
+    animeId: anime.id,
+    episodeNumber: episode.number,
+  });
   const video = useRef(null),
     savedAt = useRef(0),
-    resume = useRef(
-      initialPlayback?.position ??
-        history.find((h) => h.id === anime.id && h.episode === episode.number)
-          ?.position ??
-        0,
-    );
+    metadataApplied = useRef(false),
+    resume = useRef(initialPlayback?.position ?? savedResume ?? 0);
   const [source, setSource] = useState(0),
     [error, setError] = useState(false),
     [playing, setPlaying] = useState(false),
@@ -41,8 +49,7 @@ export default function HostedPlayer({
   const [timeline, setTimeline] = useState({ time: 0, duration: 0 });
   const [volume, setVolume] = useState(1);
   const [fillScreen, setFillScreen] = useState(false);
-  const formatTime = (n) =>
-    `${Math.floor((n || 0) / 60)}:${String(Math.floor((n || 0) % 60)).padStart(2, "0")}`;
+  const formatTime = formatTimestamp;
   const hls = useRef(null);
   const [levels, setLevels] = useState([]),
     [quality, setQuality] = useState(-1),
@@ -130,22 +137,38 @@ export default function HostedPlayer({
     () => ({
       snapshot: () => ({
         position: video.current?.currentTime || 0,
+        duration: Number.isFinite(video.current?.duration) ? video.current.duration : 0,
         playing: !!video.current && !video.current.paused,
-      }),
-    }),
-    [],
-  );
-  const persist = (v) => {
-    if (v && Number.isFinite(v.duration) && v.duration > 0)
-      saveProgress({
-        id: anime.id,
-        episode: episode.number,
-        position: v.currentTime,
-        duration: v.duration,
-        timestamp: Date.now(),
-        source: media.provider === "direct" ? "direct" : "hosted",
         audio: media.audio || media.sources[source]?.audio || null,
-      });
+      }),
+      seekTo: (seconds) => {
+        const v = video.current;
+        if (!v) return false;
+        const target = Math.max(0, Number(seconds) || 0);
+        if (Number.isFinite(v.duration) && v.duration > 0) {
+          v.currentTime = Math.min(v.duration - 0.05, target);
+        } else {
+          resume.current = target;
+        }
+        setTimeline((t) => ({ ...t, time: target }));
+        return true;
+      },
+    }),
+    [media.audio, media.sources, source],
+  );
+  const persist = (v, ended = false) => {
+    if (!v || !Number.isFinite(v.duration) || v.duration <= 0) return;
+    if (!ended && !metadataApplied.current && v.currentTime < MIN_RESUME_SECONDS) return;
+    saveProgress({
+      id: anime.id,
+      episode: episode.number,
+      position: ended ? v.duration : v.currentTime,
+      duration: v.duration,
+      timestamp: Date.now(),
+      ended,
+      source: media.provider === "direct" ? "direct" : "hosted",
+      audio: media.audio || media.sources[source]?.audio || null,
+    });
   };
   const play = () => {
     if (video.current?.paused)
@@ -305,10 +328,16 @@ export default function HostedPlayer({
           poster={anime.banner || anime.poster}
           onLoadedMetadata={() => {
             const v = video.current;
-            v.currentTime =
-              !initialPlayback && resume.current >= v.duration - 1
-                ? 0
-                : Math.min(resume.current, Math.max(0, v.duration - 0.05));
+            const target =
+              initialPlayback?.position !== undefined && initialPlayback?.position !== null
+                ? initialPlayback.position
+                : resume.current >= v.duration - 1
+                  ? 0
+                  : resume.current;
+            if (target > 0 && Number.isFinite(v.duration) && v.duration > 0) {
+              v.currentTime = Math.min(target, Math.max(0, v.duration - 0.05));
+            }
+            metadataApplied.current = true;
             v.playbackRate = speed;
             if (initialPlayback?.playing ?? autoplay)
               v.play().catch(() =>
@@ -342,7 +371,7 @@ export default function HostedPlayer({
             }
           }}
           onEnded={() => {
-            persist(video.current);
+            persist(video.current, true);
             if (autoNext && onNext && !advanced.current) {
               advanced.current = true;
               onNext();

@@ -20,14 +20,31 @@ import { RelatedMedia } from "../universe";
 import { Poster, Section, Modal, IconButton } from "../components";
 import Info from "./Info";
 import { useAnime, NetworkState, Freshness } from "../services/live";
+import { formatTimestamp, getAnimeProgressSummary } from "../watchProgress";
 export default function Detail() {
   const { slug } = useParams(),
     live = useAnime(slug),
     a = live.data?.anime,
-    { title, watchlist, toggleWatchlist, notify } = useApp();
+    { title, watchlist, toggleWatchlist, history, episodeProgress, notify } = useApp();
   const [share, setShare] = useState(false),
     [expanded, setExpanded] = useState(false);
   if (!a) return <NetworkState resource={live} />;
+  const historyEntry = history.find((h) => String(h.id) === String(a.id)) || null;
+  const progressSummary = getAnimeProgressSummary({
+    episodeProgress,
+    historyEntry,
+    animeId: a.id,
+    totalEpisodes: a.totalEpisodes || a.playableEpisodes || 0,
+  });
+  const watchLabel = progressSummary.hasProgress
+    ? progressSummary.lastStatus === "watching"
+      ? `Continue EP ${progressSummary.lastEpisode} · ${formatTimestamp(progressSummary.lastPosition)}`
+      : progressSummary.hasNext
+        ? `Continue EP ${progressSummary.resumeEpisode}`
+        : "Watch again"
+    : a.playableEpisodes
+      ? "Start watching"
+      : "Check availability";
   const related = live.data.related || [];
   const url = window.location.href;
   const copy = async () => {
@@ -96,8 +113,7 @@ export default function Detail() {
             </div>
             <div className="hero-buttons">
               <Link className="button primary" to={"/watch/" + a.slug}>
-                <Play size={17} fill="currentColor" />{" "}
-                {a.playableEpisodes ? "Start watching" : "Check availability"}
+                <Play size={17} fill="currentColor" /> {watchLabel}
               </Link>
               <button
                 className="button secondary"

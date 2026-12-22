@@ -1,11 +1,14 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { VolumeX } from "lucide-react";
 import { useLocal, useApp } from "./store";
 import { useResource, NetworkState } from "./services/live";
+import { Modal } from "./components";
 import HostedPlayer from "./HostedPlayer";
 import EpisodeControls from "./EpisodeControls";
 import { togglePlayerFullscreen } from "./playerFullscreen";
 import SmoothSelect from "./SmoothSelect";
+import { getEpisodeResumePosition, MIN_RESUME_SECONDS } from "./watchProgress";
 
 const EXTERNAL_PLAYER_ORIGINS = new Set([
   "https://filesforever.link",
@@ -52,18 +55,26 @@ export default function DirectEpisode({
   onNext,
   onPrevious,
   fullscreenRef,
+  controllerRef: externalControllerRef,
   initialPlayback,
 }) {
+  const { saveProgress, history, episodeProgress } = useApp();
+  const historyEntry = history.find((h) => String(h.id) === String(anime.id));
+  const savedResume = getEpisodeResumePosition({
+    episodeProgress,
+    historyEntry,
+    animeId: anime.id,
+    episodeNumber: episode.number,
+  });
   const languages = episode.media.availableLanguages || ["sub"];
   const [params, setParams] = useSearchParams();
   const [preferred, setPreferred] = useLocal("audio-version", "sub");
-  const requested = params.get("audio") || preferred;
+  const requested = params.get("audio") || initialPlayback?.audio || preferred;
   const language = ["sub", "dub", "hi"].includes(requested) ? requested : "sub";
   const available = languages.includes(language);
   const [selectedServer, setServer] = useState(null);
   const [preferredServers, setPreferredServers] = useLocal("preferred-server", {});
   const manualPick = useRef(new Set());
-  const { saveProgress } = useApp();
   const [autoNext] = useLocal("auto-next", true);
   const frame = useRef(null),
     readyServer = useRef(null),
@@ -74,13 +85,62 @@ export default function DirectEpisode({
   const [fallbackNotice, setFallbackNotice] = useState(null);
   const [backupsExhausted, setBackupsExhausted] = useState(false);
   const [allowExternalAds, setAllowExternalAds] = useState(true);
+  const [unavailableModal, setUnavailableModal] = useState(null);
   const serverKey = `${anime.id}-${episode.number}-${language}`;
   const embedded =
     selectedServer?.key === serverKey ? selectedServer.url : null;
   const embeddedOrigin = embedded ? getOrigin(embedded) : "";
   const supportsAdMode = !!embedded && EXTERNAL_PLAYER_ORIGINS.has(embeddedOrigin);
+  const initialResumePos =
+    initialPlayback?.position !== undefined && initialPlayback?.position !== null
+      ? initialPlayback.position
+      : savedResume;
   const controller = useRef(null),
-    switching = useRef(null);
+    switching = useRef(
+      initialResumePos >= MIN_RESUME_SECONDS || (initialPlayback?.position > 0)
+        ? { position: initialResumePos, playing: !!initialPlayback?.playing }
+        : null,
+    ),
+    latestPlayback = useRef(switching.current);
+  useImperativeHandle(
+    externalControllerRef,
+    () => ({
+      snapshot: () => {
+        if (embedded && embeddedOrigin === "https://ani.pm") {
+          return {
+            position: switching.current?.position || 0,
+            duration: switching.current?.duration || 0,
+            playing: !!switching.current?.playing,
+            audio: language,
+          };
+        }
+        const snap = controller.current?.snapshot?.() || {};
+        return {
+          position: snap.position || 0,
+          duration: snap.duration || 0,
+          playing: !!snap.playing,
+          audio: language,
+        };
+      },
+      seekTo: (seconds) => {
+        const target = Math.max(0, Number(seconds) || 0);
+        if (embedded && embeddedOrigin === "https://ani.pm") {
+          frame.current?.contentWindow?.postMessage(
+            { ns: "anipm.player", v: 1, cmd: "seek", args: { time: target } },
+            "https://ani.pm",
+          );
+          switching.current = { ...(switching.current || {}), position: target };
+          return true;
+        }
+        if (controller.current?.seekTo) {
+          return controller.current.seekTo(target);
+        }
+        switching.current = { ...(switching.current || {}), position: target };
+        return false;
+      },
+    }),
+    [embedded, embeddedOrigin, language],
+  );
   const streamQuery = new URLSearchParams({ language });
   if (anime.anilistId) streamQuery.set("anilistId", String(anime.anilistId));
   if (anime.title?.english)
@@ -209,10 +269,13 @@ export default function DirectEpisode({
         Number.isFinite(data?.duration) &&
         data.duration > 0
       ) {
-        switching.current = {
+        const snap = {
           position: Math.max(0, data.currentTime),
+          duration: data.duration,
           playing: !data.paused,
         };
+        switching.current = snap;
+        latestPlayback.current = snap;
         if (Date.now() - lastSaved.current > 5000) {
           lastSaved.current = Date.now();
           saveProgress({
@@ -226,9 +289,23 @@ export default function DirectEpisode({
           });
         }
       }
-      if (name === "ended" && autoNext && onNext && !ended.current) {
+      if (name === "ended" && !ended.current) {
         ended.current = true;
-        onNext();
+        const dur =
+          Number.isFinite(data?.duration) && data.duration > 0
+            ? data.duration
+            : latestPlayback.current?.duration || 0;
+        saveProgress({
+          id: anime.id,
+          episode: episode.number,
+          position: dur,
+          duration: dur,
+          timestamp: Date.now(),
+          ended: true,
+          source: "external",
+          audio: language,
+        });
+        if (autoNext && onNext) onNext();
       }
     };
     window.addEventListener("message", receive);
@@ -248,7 +325,12 @@ export default function DirectEpisode({
     saveProgress,
   ]);
   const choose = (lang) => {
-    switching.current = controller.current?.snapshot() || null;
+    if (!languages.includes(lang)) {
+      setUnavailableModal(lang);
+      return;
+    }
+    setUnavailableModal(null);
+    switching.current = controller.current?.snapshot() || latestPlayback.current || switching.current || null;
     setPreferred(lang);
     setParams(
       (old) => {
@@ -259,6 +341,15 @@ export default function DirectEpisode({
       { replace: true },
     );
   };
+  const unavailableCopy = (lang) => {
+    if (lang === "hi") {
+      return `Hindi dub isn't released or available for Episode ${episode.number} of this anime yet. This is not an issue with SoraiX or our server.`;
+    }
+    if (lang === "dub") {
+      return `English dub isn't released or available for Episode ${episode.number} of this anime yet. This is not an issue with SoraiX or our server.`;
+    }
+    return `Subtitled audio isn't listed for Episode ${episode.number} of this anime yet. This is not an issue with SoraiX or our server.`;
+  };
   return (
     <>
       <div className="stream-toolbar">
@@ -267,22 +358,31 @@ export default function DirectEpisode({
           <strong>Episode {episode.number}</strong>
         </div>
         <div className="audio-options" role="group" aria-label="Audio version">
-          {["sub", "dub", "hi"].map((lang) => (
-            <button
-              key={lang}
-              className={language === lang ? "active" : ""}
-              aria-pressed={language === lang}
-              disabled={!languages.includes(lang)}
-              title={
-                languages.includes(lang)
-                  ? audioLabel(lang)
-                  : `${audioLabel(lang)} unavailable for this episode`
-              }
-              onClick={() => choose(lang)}
-            >
-              {audioLabel(lang)}
-            </button>
-          ))}
+          {["sub", "dub", "hi"].map((lang) => {
+            const isAvailable = languages.includes(lang);
+            return (
+              <button
+                key={lang}
+                type="button"
+                className={[
+                  language === lang ? "active" : "",
+                  !isAvailable ? "unavailable" : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
+                aria-pressed={language === lang}
+                aria-disabled={!isAvailable}
+                title={
+                  isAvailable
+                    ? audioLabel(lang)
+                    : `${audioLabel(lang)} not available — click for details`
+                }
+                onClick={() => choose(lang)}
+              >
+                {audioLabel(lang)}
+              </button>
+            );
+          })}
         </div>
       </div>
       {available && live.loading && !live.data?.media && (
@@ -293,8 +393,8 @@ export default function DirectEpisode({
       {!!live.data?.media && (
         <div className="stream-toolbar server-toolbar">
           <div className="server-toolbar-head">
-            <label>
-              Playback server{" "}
+            <label className="server-select-label">
+              Server{" "}
               <SmoothSelect
                 ariaLabel={language === "sub" ? "SUB server" : "Dub server"}
                 value={embedded || "native"}
@@ -314,36 +414,9 @@ export default function DirectEpisode({
             </label>
             <small role="status">
               {live.data.media.servers?.length
-                ? `${audioLabel(language)} · ${(live.data.media.sources?.length ? 1 : 0) + live.data.media.servers.length} server${(live.data.media.sources?.length ? 1 : 0) + live.data.media.servers.length === 1 ? "" : "s"} available`
-                : "Only the native source is currently available for this episode."}
+                ? `${audioLabel(language)} · ${(live.data.media.sources?.length ? 1 : 0) + live.data.media.servers.length} server${(live.data.media.sources?.length ? 1 : 0) + live.data.media.servers.length === 1 ? "" : "s"}`
+                : "Native source only"}
             </small>
-          </div>
-          <div
-            className="server-chip-list"
-            role="group"
-            aria-label={`${audioLabel(language)} servers`}
-          >
-            {!!live.data.media.sources?.length && (
-              <button
-                type="button"
-                className={!embedded ? "active" : ""}
-                aria-pressed={!embedded}
-                onClick={() => selectServer("native")}
-              >
-                Native {audioLabel(language)} HLS
-              </button>
-            )}
-            {(live.data.media.servers || []).map((s) => (
-              <button
-                key={s.url}
-                type="button"
-                className={embedded === s.url ? "active" : ""}
-                aria-pressed={embedded === s.url}
-                onClick={() => selectServer(s.url)}
-              >
-                {s.name}
-              </button>
-            ))}
           </div>
         </div>
       )}
@@ -449,11 +522,8 @@ export default function DirectEpisode({
       ) : !available ? (
         <div className="stream-loading audio-unavailable" role="status">
           <div>
-            <h3>{audioLabel(language)} is unavailable for this episode</h3>
-            <p>
-              Your audio preference is saved. Choose an available version to
-              continue.
-            </p>
+            <h3>{audioLabel(language)} is not available</h3>
+            <p>{unavailableCopy(language)}</p>
             {languages.map((lang) => (
               <button
                 className="button primary small"
@@ -493,6 +563,42 @@ export default function DirectEpisode({
             live.retry();
           }}
         />
+      )}
+      {unavailableModal && (
+        <Modal
+          label={`${audioLabel(unavailableModal)} not available`}
+          className="dub-unavailable-modal"
+          close={() => setUnavailableModal(null)}
+        >
+          <div className="dub-modal-icon" aria-hidden="true">
+            <VolumeX size={26} />
+          </div>
+          <span className="eyebrow">AUDIO AVAILABILITY</span>
+          <h2>{audioLabel(unavailableModal)} not available</h2>
+          <p>{unavailableCopy(unavailableModal)}</p>
+          <div className="dub-modal-actions">
+            {languages.map((lang) => (
+              <button
+                key={lang}
+                type="button"
+                className={lang === language ? "button primary" : "button secondary"}
+                onClick={() => {
+                  setUnavailableModal(null);
+                  if (lang !== language) choose(lang);
+                }}
+              >
+                {lang === language ? `Continue with ${audioLabel(lang)}` : `Watch ${audioLabel(lang)}`}
+              </button>
+            ))}
+            <button
+              type="button"
+              className="button secondary"
+              onClick={() => setUnavailableModal(null)}
+            >
+              Close
+            </button>
+          </div>
+        </Modal>
       )}
       <p className="stream-credit">
         {available

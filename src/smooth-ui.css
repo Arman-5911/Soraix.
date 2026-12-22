@@ -609,3 +609,434 @@ main#main > * {
     min-height: 36px;
   }
 }
+
+/* Clean player timeline layout */
+.glass-timeline {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-basis: 100%;
+  min-width: 0;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.glass-timeline input[type="range"] {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+}
+
+/* Compact single-row server dropdown bar */
+.server-toolbar {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  gap: 0;
+}
+.server-select-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  flex-wrap: wrap;
+}
+
+/* Unavailable audio tab styling + friendly popup modal */
+.audio-options button.unavailable {
+  opacity: 0.62;
+  border-style: dashed;
+  cursor: pointer;
+}
+.audio-options button.unavailable:hover {
+  opacity: 0.92;
+}
+.dub-unavailable-modal {
+  max-width: 440px;
+  width: min(440px, calc(100vw - 32px));
+  padding: 26px 24px;
+  text-align: center;
+  border-radius: 18px;
+}
+.dub-modal-icon {
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(245, 158, 11, 0.16);
+  border: 1px solid rgba(251, 191, 36, 0.42);
+  color: #fbbf24;
+}
+.dub-unavailable-modal h2 {
+  margin: 6px 0 10px;
+  font-size: 20px;
+}
+.dub-unavailable-modal p {
+  margin: 0 0 20px;
+  font-size: 14px;
+  line-height: 1.55;
+  opacity: 0.86;
+}
+.dub-modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+:root[data-theme="pearl"] .dub-modal-icon {
+  background: rgba(217, 119, 6, 0.14);
+  border-color: rgba(180, 83, 9, 0.35);
+  color: #b45309;
+}
+:root[data-theme="soraix-dark"] .dub-modal-icon {
+  background: rgba(217, 38, 56, 0.16);
+  border-color: rgba(217, 38, 56, 0.48);
+  color: #ff6f7d;
+}
+
+/* =====================================================================
+   Auto-Resume & Episode Status Colors (Unwatched / Watching / Watched)
+   ===================================================================== */
+.resume-banner {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(251, 191, 36, 0.42);
+  color: #fef3c7;
+  font-size: 13px;
+}
+.resume-banner-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.resume-banner-copy svg {
+  color: #fbbf24;
+  flex: 0 0 auto;
+}
+.resume-banner-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.resume-banner-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  background: rgba(245, 158, 11, 0.22);
+  color: #fffbeb;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.resume-banner-btn:hover {
+  background: rgba(245, 158, 11, 0.34);
+}
+.resume-banner-dismiss {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  opacity: 0.78;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+.resume-banner-dismiss:hover {
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.server-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.ep-watched-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+.ep-watched-toggle:hover {
+  border-color: rgba(52, 211, 153, 0.55);
+  background: rgba(16, 185, 129, 0.14);
+  color: #a7f3d0;
+}
+.ep-watched-toggle.is-watched {
+  border-color: rgba(52, 211, 153, 0.72);
+  background: rgba(16, 185, 129, 0.22);
+  color: #6ee7b7;
+}
+
+.ep-watched-summary {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #34d399;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Base episode box positioning for corner badges & bottom progress bar */
+.episode-buttons button {
+  position: relative;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+.episode-buttons button .ep-state-icon {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #10b981;
+  color: #052e16;
+  pointer-events: none;
+}
+.episode-buttons button .ep-state-dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fbbf24;
+  box-shadow: 0 0 6px rgba(251, 191, 36, 0.85);
+  pointer-events: none;
+}
+.episode-buttons button .ep-progress-bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #f59e0b, #fcd34d);
+  pointer-events: none;
+  border-radius: 0 2px 0 0;
+}
+
+.episode-buttons.list button .ep-list-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.episode-buttons.list button .ep-list-badge {
+  margin-left: auto;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.episode-buttons.list button .ep-list-badge.watched {
+  background: rgba(16, 185, 129, 0.22);
+  color: #6ee7b7;
+}
+.episode-buttons.list button .ep-list-badge.watching {
+  background: rgba(245, 158, 11, 0.24);
+  color: #fde68a;
+}
+.episode-buttons.list button .ep-list-badge.current {
+  background: rgba(114, 213, 255, 0.2);
+  color: #bae6fd;
+}
+
+/* Distinct Watched (Emerald) & Watching (Amber) states — override all theme defaults */
+:root[data-theme] .episode-buttons button.is-watched:not(.active) {
+  background: rgba(16, 185, 129, 0.16);
+  background-image: linear-gradient(155deg, rgba(16, 185, 129, 0.22), rgba(5, 150, 105, 0.08));
+  border-color: rgba(52, 211, 153, 0.56);
+  color: #a7f3d0;
+  -webkit-text-fill-color: #a7f3d0;
+}
+:root[data-theme] .episode-buttons button.is-watched:not(.active):hover {
+  background: rgba(16, 185, 129, 0.28);
+  border-color: rgba(52, 211, 153, 0.8);
+  color: #ecfdf5;
+  -webkit-text-fill-color: #ecfdf5;
+}
+:root[data-theme] .episode-buttons button.is-watching:not(.active) {
+  background: rgba(245, 158, 11, 0.18);
+  background-image: linear-gradient(155deg, rgba(245, 158, 11, 0.26), rgba(217, 119, 6, 0.1));
+  border-color: rgba(251, 191, 36, 0.64);
+  color: #fde68a;
+  -webkit-text-fill-color: #fde68a;
+  font-weight: 700;
+}
+:root[data-theme] .episode-buttons button.is-watching:not(.active):hover {
+  background: rgba(245, 158, 11, 0.3);
+  border-color: rgba(251, 191, 36, 0.9);
+  color: #fffbeb;
+  -webkit-text-fill-color: #fffbeb;
+}
+
+/* Active (currently open) episode keeps crisp highlight + state accent */
+:root[data-theme] .episode-buttons button.active.is-watched {
+  box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.85), 0 4px 14px rgba(16, 185, 129, 0.28);
+}
+:root[data-theme] .episode-buttons button.active.is-watching {
+  box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.9), 0 4px 14px rgba(245, 158, 11, 0.3);
+}
+
+/* Japanese dark theme fine-tuning */
+:root[data-theme="soraix-dark"] .resume-banner {
+  background: rgba(217, 148, 38, 0.16);
+  border-color: rgba(245, 179, 66, 0.48);
+}
+:root[data-theme="soraix-dark"] .episode-buttons button.is-watched:not(.active) {
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.22), rgba(6, 78, 59, 0.34));
+  border-color: rgba(52, 211, 153, 0.62);
+  color: #bbf7d0;
+  -webkit-text-fill-color: #bbf7d0;
+}
+:root[data-theme="soraix-dark"] .episode-buttons button.is-watching:not(.active) {
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.26), rgba(146, 64, 14, 0.32));
+  border-color: rgba(251, 191, 36, 0.72);
+  color: #fef08a;
+  -webkit-text-fill-color: #fef08a;
+}
+
+/* Pearl light theme high-contrast overrides */
+:root[data-theme="pearl"] .resume-banner {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(180, 83, 9, 0.35);
+  color: #78350f;
+}
+:root[data-theme="pearl"] .resume-banner-copy svg {
+  color: #d97706;
+}
+:root[data-theme="pearl"] .resume-banner-btn {
+  background: #d97706;
+  border-color: #b45309;
+  color: #ffffff;
+}
+:root[data-theme="pearl"] .ep-watched-summary {
+  color: #047857;
+}
+:root[data-theme="pearl"] .ep-watched-toggle {
+  border-color: rgba(15, 23, 42, 0.16);
+  background: rgba(15, 23, 42, 0.05);
+  color: #0f172a;
+}
+:root[data-theme="pearl"] .ep-watched-toggle.is-watched {
+  border-color: #059669;
+  background: rgba(16, 185, 129, 0.18);
+  color: #065f46;
+}
+:root[data-theme="pearl"] .episode-buttons button.is-watched:not(.active) {
+  background: linear-gradient(155deg, #d1fae5, #a7f3d0);
+  border-color: #059669;
+  color: #064e3b;
+  -webkit-text-fill-color: #064e3b;
+}
+:root[data-theme="pearl"] .episode-buttons button.is-watching:not(.active) {
+  background: linear-gradient(155deg, #fef3c7, #fde68a);
+  border-color: #d97706;
+  color: #78350f;
+  -webkit-text-fill-color: #78350f;
+}
+:root[data-theme="pearl"] .episode-buttons.list button .ep-list-badge.watched {
+  background: rgba(5, 150, 105, 0.18);
+  color: #065f46;
+}
+:root[data-theme="pearl"] .episode-buttons.list button .ep-list-badge.watching {
+  background: rgba(217, 119, 6, 0.18);
+  color: #92400e;
+}
+
+/* Updated multi-swatch legend */
+.episode-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  font-size: 11px;
+  color: #a99db5;
+}
+:root[data-theme="pearl"] .episode-legend {
+  color: #475569;
+}
+.episode-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+}
+.episode-legend i.swatch {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  display: inline-block;
+}
+.episode-legend i.swatch.current {
+  background: var(--accent, #72d5ff);
+  box-shadow: 0 0 6px rgba(114, 213, 255, 0.45);
+}
+:root[data-theme="soraix-dark"] .episode-legend i.swatch.current {
+  background: #d92638;
+  box-shadow: 0 0 6px rgba(217, 38, 56, 0.55);
+}
+.episode-legend i.swatch.watching {
+  background: #f59e0b;
+  box-shadow: 0 0 6px rgba(245, 158, 11, 0.5);
+}
+.episode-legend i.swatch.watched {
+  background: #10b981;
+  box-shadow: 0 0 6px rgba(16, 185, 129, 0.45);
+}
+.episode-legend i.swatch.unwatched {
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+}
+:root[data-theme="pearl"] .episode-legend i.swatch.unwatched {
+  background: rgba(15, 23, 42, 0.08);
+  border-color: rgba(15, 23, 42, 0.26);
+}
+
+@media (max-width: 640px) {
+  .resume-banner {
+    padding: 9px 11px;
+    font-size: 12px;
+  }
+  .ep-watched-toggle {
+    width: 100%;
+    justify-content: center;
+    min-height: 36px;
+  }
+}

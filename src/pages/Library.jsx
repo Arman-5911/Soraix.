@@ -6,14 +6,28 @@ import { useApp } from "../store";
 import { AnimeCard, Empty, Poster } from "../components";
 import { useSavedTitles, NetworkState } from "../services/live";
 import BackupControls from "../BackupControls";
+import { formatTimestamp, getAnimeProgressSummary } from "../watchProgress";
+
 export default function Library() {
-  const isHistory = useLocation().pathname === "/history";
-  const { watchlist, setWatchlist, history, setHistory, title, notify } =
-    useApp();
-  const live = useSavedTitles(isHistory ? history.map((h) => h.id) : watchlist);
+  const location = useLocation();
+  const isHistory = location.pathname === "/history";
+  const {
+    watchlist,
+    setWatchlist,
+    history,
+    setHistory,
+    episodeProgress,
+    title,
+    notify,
+  } = useApp();
+
+  const ids = isHistory ? history.map((h) => h.id) : watchlist;
+  const live = useSavedTitles(ids);
+
   const items = (isHistory ? history : watchlist).filter((x) =>
     getAnimeDetails(isHistory ? x.id : x),
   );
+
   return (
     <div className="page library-page">
       <div className="page-intro">
@@ -35,7 +49,8 @@ export default function Library() {
         {items.length > 0 && (
           <button
             onClick={() => {
-              isHistory ? setHistory([]) : setWatchlist([]);
+              if (isHistory) setHistory([]);
+              else setWatchlist([]);
               notify(isHistory ? "Watch history cleared" : "Watchlist cleared");
             }}
           >
@@ -71,9 +86,29 @@ export default function Library() {
         <div className="history-list">
           {items.map((h) => {
             const a = getAnimeDetails(h.id);
+            const summary = getAnimeProgressSummary({
+              episodeProgress,
+              historyEntry: h,
+              animeId: h.id,
+              totalEpisodes: a.totalEpisodes || a.playableEpisodes || 0,
+            });
+            const resumeHref =
+              summary.lastStatus === "watching" && summary.lastPosition > 0
+                ? `/watch/${a.slug}?ep=${summary.lastEpisode}&t=${Math.floor(summary.lastPosition)}`
+                : `/watch/${a.slug}`;
+            const ctaLabel =
+              summary.lastStatus === "watched"
+                ? summary.hasNext
+                  ? `Watch EP ${summary.resumeEpisode}`
+                  : "Watch again"
+                : `Resume ${formatTimestamp(summary.lastPosition)}`;
+            const statusText =
+              summary.lastStatus === "watched"
+                ? `Episode ${h.episode} watched${summary.watchedCount > 1 ? ` · ${summary.watchedCount} ep done` : ""}`
+                : `Episode ${h.episode} · ${formatTimestamp(summary.lastPosition)} watched · ${Math.max(0, Math.ceil((h.duration - h.position) / 60))} min left`;
             return (
               <article key={h.id}>
-                <Link to={"/watch/" + a.slug + "?ep=" + h.episode}>
+                <Link to={resumeHref}>
                   <Poster a={a} />
                 </Link>
                 <div>
@@ -81,24 +116,18 @@ export default function Library() {
                     <h3>{title(a)}</h3>
                   </Link>
                   <p>
-                    Episode {h.episode} ·{" "}
-                    {new Date(h.timestamp).toLocaleDateString()} ·{" "}
-                    {Math.max(0, Math.ceil((h.duration - h.position) / 60))} min
-                    left
+                    {statusText} · {new Date(h.timestamp).toLocaleDateString()}
                   </p>
                   <div className="progress">
                     <i
                       style={{
-                        width: `${h.duration ? Math.min(100, (h.position / h.duration) * 100) : 0}%`,
+                        width: `${summary.percent}%`,
                       }}
                     />
                   </div>
                 </div>
-                <Link
-                  className="button primary small"
-                  to={"/watch/" + a.slug + "?ep=" + h.episode}
-                >
-                  <Play size={14} /> Continue
+                <Link className="button primary small" to={resumeHref}>
+                  <Play size={14} /> {ctaLabel}
                 </Link>
                 <button
                   className="icon-button"

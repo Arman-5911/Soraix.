@@ -9,6 +9,12 @@ import React, {
 } from "react";
 import { persistTitle } from "./services/catalog";
 import PearlPalette, { PEARL_PALETTES } from "./PearlPalette";
+import {
+  MIN_RESUME_SECONDS,
+  MAX_TRACKED_ANIME,
+  isEpisodeCompleted,
+  normalizeEpisodeProgressMap,
+} from "./watchProgress";
 const Context = createContext(null);
 export function readStore(key, fallback) {
   try {
@@ -22,7 +28,8 @@ export function useLocal(key, initial) {
   const [value, setValue] = useState(() => {
     let v = readStore(key, initial);
     if (key === "history" && Array.isArray(v))
-      v = v.filter((h) => ["hosted", "direct", "youtube"].includes(h?.source));
+      v = v.filter((h) => ["hosted", "direct", "youtube", "external"].includes(h?.source));
+    if (key === "episode-progress") return normalizeEpisodeProgressMap(v);
     return Array.isArray(initial)
       ? Array.isArray(v)
         ? v
@@ -62,6 +69,7 @@ export function AppProvider({ children }) {
   const [language, setLanguage] = useLocal("language", "EN"),
     [watchlist, setWatchlist] = useLocal("watchlist", []),
     [history, setHistory] = useLocal("history", []),
+    [episodeProgress, setEpisodeProgress] = useLocal("episode-progress", {}),
     [recent, setRecent] = useLocal("searches", []),
     [storedTheme, setStoredTheme] = useLocal("theme", "glass"),
     [unlockedThemes, setUnlockedThemes] = useLocal("unlocked-themes", []),
@@ -198,20 +206,156 @@ export function AppProvider({ children }) {
       exists ? "Removed from your watchlist" : "Added to your SoraiX Watchlist",
     );
   }, [watchlist, setWatchlist, notify]);
+  useEffect(() => {
+    const syncBackup = () => {
+      const nextEp = readStore("episode-progress", null);
+      if (nextEp && typeof nextEp === "object" && !Array.isArray(nextEp)) {
+        setEpisodeProgress(normalizeEpisodeProgressMap(nextEp));
+      }
+    };
+    window.addEventListener("soraix:backup-imported", syncBackup);
+    return () => window.removeEventListener("soraix:backup-imported", syncBackup);
+  }, [setEpisodeProgress]);
   const saveProgress = useCallback((entry) => {
+    if (!entry || entry.id == null || !Number.isFinite(Number(entry.episode)) || Number(entry.episode) <= 0) {
+      return;
+    }
+    const animeKey = String(entry.id);
+    const epKey = String(Number(entry.episode));
+    const position = Math.max(0, Number(entry.position) || 0);
+    const duration = Math.max(0, Number(entry.duration) || 0);
+    const now = Number.isFinite(Number(entry.timestamp)) ? Number(entry.timestamp) : Date.now();
+    const completed = isEpisodeCompleted({ position, duration, ended: entry.ended });
+
     persistTitle(entry.id);
-    setHistory((h) =>
-      [entry, ...h.filter((x) => x.id !== entry.id)].slice(0, 100),
-    );
-  }, [setHistory]);
+    setEpisodeProgress((prev) => {
+      const map = prev && typeof prev === "object" && !Array.isArray(prev) ? prev : {};
+      const prevAnime = map[animeKey] && typeof map[animeKey] === "object" ? map[animeKey] : {};
+      const prevEp = prevAnime[epKey];
+      // Avoid overwriting a real saved timestamp with 0 during early unmount/reload.
+      if (
+        !completed &&
+        !entry.reset &&
+        position < MIN_RESUME_SECONDS &&
+        prevEp &&
+        prevEp.position >= MIN_RESUME_SECONDS
+      ) {
+        return map;
+      }
+      const nextStatus =
+        completed || (prevEp?.status === "watched" && !entry.reset)
+          ? "watched"
+          : position >= MIN_RESUME_SECONDS
+            ? "watching"
+            : prevEp?.status || "watching";
+      const nextEntry = {
+        position: Math.floor(position * 10) / 10,
+        duration: duration || prevEp?.duration || 0,
+        status: nextStatus,
+        updatedAt: now,
+        ...(entry.audio ? { audio: entry.audio } : prevEp?.audio ? { audio: prevEp.audio } : {}),
+        ...(entry.source ? { source: entry.source } : prevEp?.source ? { source: prevEp.source } : {}),
+      };
+      const nextMap = { ...map, [animeKey]: { ...prevAnime, [epKey]: nextEntry } };
+      const keys = Object.keys(nextMap);
+      if (keys.length > MAX_TRACKED_ANIME) {
+        delete nextMap[keys[0]];
+      }
+      return nextMap;
+    });
+    setHistory((h) => {
+      const prevMatch = h.find(
+        (x) => String(x.id) === animeKey && Number(x.episode) === Number(entry.episode),
+      );
+      if (
+        !completed &&
+        !entry.reset &&
+        position < MIN_RESUME_SECONDS &&
+        prevMatch &&
+        Number(prevMatch.position) >= MIN_RESUME_SECONDS
+      ) {
+        return h;
+      }
+      const nextHistoryEntry = {
+        ...entry,
+        position: Math.floor(position * 10) / 10,
+        duration: duration || prevMatch?.duration || 0,
+        timestamp: now,
+        status: completed ? "watched" : "watching",
+        ended: !!completed,
+      };
+      return [nextHistoryEntry, ...h.filter((x) => x.id !== entry.id)].slice(0, 100);
+    });
+  }, [setHistory, setEpisodeProgress]);
+  const setEpisodeWatched = useCallback((animeId, episodeNumber, watched = true, meta = {}) => {
+    const epNum = Number(episodeNumber);
+    if (animeId == null || !Number.isFinite(epNum) || epNum <= 0) return;
+    const animeKey = String(animeId);
+    const epKey = String(epNum);
+    const now = Date.now();
+    persistTitle(animeId);
+    setEpisodeProgress((prev) => {
+      const map = prev && typeof prev === "object" && !Array.isArray(prev) ? prev : {};
+      const prevAnime = map[animeKey] && typeof map[animeKey] === "object" ? { ...map[animeKey] } : {};
+      if (!watched) {
+        delete prevAnime[epKey];
+        const nextMap = { ...map };
+        if (Object.keys(prevAnime).length === 0) delete nextMap[animeKey];
+        else nextMap[animeKey] = prevAnime;
+        return nextMap;
+      }
+      const prevEp = prevAnime[epKey];
+      const duration = Number(meta.duration) || prevEp?.duration || 0;
+      prevAnime[epKey] = {
+        position: duration > 0 ? duration : prevEp?.position || 0,
+        duration,
+        status: "watched",
+        updatedAt: now,
+        manual: true,
+        ...(meta.audio ? { audio: meta.audio } : prevEp?.audio ? { audio: prevEp.audio } : {}),
+        ...(meta.source ? { source: meta.source } : prevEp?.source ? { source: prevEp.source } : {}),
+      };
+      return { ...map, [animeKey]: prevAnime };
+    });
+    if (watched) {
+      setHistory((h) => {
+        const prevMatch = h.find(
+          (x) => String(x.id) === animeKey && Number(x.episode) === epNum,
+        );
+        const duration = Number(meta.duration) || prevMatch?.duration || 0;
+        const entry = {
+          id: animeId,
+          episode: epNum,
+          position: duration > 0 ? duration : prevMatch?.position || 0,
+          duration,
+          timestamp: now,
+          status: "watched",
+          ended: true,
+          source: meta.source || prevMatch?.source || "external",
+          ...(meta.audio ? { audio: meta.audio } : prevMatch?.audio ? { audio: prevMatch.audio } : {}),
+        };
+        return [entry, ...h.filter((x) => String(x.id) !== animeKey)].slice(0, 100);
+      });
+    } else {
+      setHistory((h) =>
+        h.map((x) =>
+          String(x.id) === animeKey && Number(x.episode) === epNum
+            ? { ...x, position: 0, status: "unwatched", ended: false }
+            : x,
+        ),
+      );
+    }
+  }, [setEpisodeProgress, setHistory]);
   const title = useCallback((a) =>
     a?.title?.[language === "JP" ? "romaji" : "english"] || "Unknown title", [language]);
   const contextValue = useMemo(() => ({
     language, setLanguage, watchlist, setWatchlist, history, setHistory,
+    episodeProgress, setEpisodeProgress, setEpisodeWatched,
     recent, setRecent, theme, setTheme, applyThemeCode, unlockedThemes: unlockedList, pearlPalette, openPearlPalette,
     notify, toggleWatchlist,
     saveProgress, title,
   }), [language, setLanguage, watchlist, setWatchlist, history, setHistory,
+    episodeProgress, setEpisodeProgress, setEpisodeWatched,
     recent, setRecent, theme, setTheme, applyThemeCode, unlockedList, pearlPalette, openPearlPalette,
     notify, toggleWatchlist, saveProgress, title]);
   return (

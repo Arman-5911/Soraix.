@@ -1,13 +1,55 @@
 $ErrorActionPreference = 'Stop'
 Push-Location $PSScriptRoot
 try {
-    if (-not $env:JAVA_HOME) {
-        $mobileJdk = Get-ChildItem -LiteralPath '.tools/jdk' -Directory -ErrorAction SilentlyContinue | Select-Object -First 1
-        if ($mobileJdk) { $env:JAVA_HOME = $mobileJdk.FullName }
+    function Find-JavaHome {
+        if ($env:JAVA_HOME -and (Test-Path -LiteralPath (Join-Path $env:JAVA_HOME 'bin\java.exe'))) {
+            return $env:JAVA_HOME
+        }
+        $candidates = @(
+            (Get-ChildItem -LiteralPath '.tools/jdk' -Directory -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName),
+            "$env:ProgramFiles\Android\Android Studio\jbr",
+            "$env:LOCALAPPDATA\Programs\Android Studio\jbr",
+            (Get-ChildItem -Path "$env:ProgramFiles\Eclipse Adoptium\jdk-*" -Directory -ErrorAction SilentlyContinue | Sort-Object Name -Descending | Select-Object -ExpandProperty FullName),
+            (Get-ChildItem -Path "$env:ProgramFiles\Microsoft\jdk-*" -Directory -ErrorAction SilentlyContinue | Sort-Object Name -Descending | Select-Object -ExpandProperty FullName),
+            (Get-ChildItem -Path "$env:ProgramFiles\Java\jdk-*" -Directory -ErrorAction SilentlyContinue | Sort-Object Name -Descending | Select-Object -ExpandProperty FullName)
+        ) | ForEach-Object { $_ } | Where-Object { $_ -and (Test-Path -LiteralPath (Join-Path $_ 'bin\java.exe')) }
+        if ($candidates) { return @($candidates)[0] }
+        $javaCmd = Get-Command java.exe -ErrorAction SilentlyContinue
+        if ($javaCmd) {
+            return Split-Path (Split-Path $javaCmd.Source -Parent) -Parent
+        }
+        return $null
     }
-    if (-not $env:JAVA_HOME) { throw 'Set JAVA_HOME to a JDK 21 installation first.' }
-    if (-not $env:ANDROID_HOME) { $env:ANDROID_HOME = Join-Path $env:LOCALAPPDATA 'Android/Sdk' }
-    if (-not (Test-Path -LiteralPath $env:ANDROID_HOME)) { throw 'Android SDK not found. Set ANDROID_HOME.' }
+
+    function Find-AndroidHome {
+        $candidates = @(
+            $env:ANDROID_HOME,
+            $env:ANDROID_SDK_ROOT,
+            (Join-Path $env:LOCALAPPDATA 'Android\Sdk'),
+            '.tools\android-sdk',
+            'C:\Android\Sdk',
+            'D:\Android\Sdk'
+        ) | Where-Object { $_ -and (Test-Path -LiteralPath $_) }
+        if ($candidates) { return @($candidates)[0] }
+        return $null
+    }
+
+    $env:JAVA_HOME = Find-JavaHome
+    if (-not $env:JAVA_HOME) {
+        throw 'JDK 21 not found. Install Android Studio or JDK 21 (Eclipse Temurin), or run: $env:JAVA_HOME = "C:\path\to\jdk-21"'
+    }
+    $env:ANDROID_HOME = Find-AndroidHome
+    if (-not $env:ANDROID_HOME) {
+        throw 'Android SDK not found. Install Android Studio (SDK 36), or run: $env:ANDROID_HOME = "C:\path\to\Android\Sdk"'
+    }
+    Write-Output "Using JAVA_HOME=$env:JAVA_HOME"
+    Write-Output "Using ANDROID_HOME=$env:ANDROID_HOME"
+
+    if (-not (Test-Path -LiteralPath 'node_modules')) {
+        & npm.cmd install --no-audit --no-fund
+        if ($LASTEXITCODE -ne 0) { throw 'npm install failed.' }
+    }
+
     & npx.cmd cap sync android
     if ($LASTEXITCODE -ne 0) { throw 'Capacitor sync failed.' }
     & ./android/gradlew.bat -p android assembleDebug --no-daemon

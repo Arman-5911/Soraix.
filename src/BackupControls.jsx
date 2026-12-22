@@ -1,6 +1,7 @@
 import React, { useRef } from "react";
 import { Download, Upload } from "lucide-react";
 import { readStore, useApp } from "./store";
+import { mergeEpisodeProgressMaps } from "./watchProgress";
 
 const MAX_BACKUP_BYTES = 2 * 1024 * 1024;
 const ALLOWED_AUDIO = new Set(["sub", "dub", "hi"]);
@@ -17,16 +18,25 @@ function mergeByKey(existing, incoming, getKey, limit = 500) {
 
 export default function BackupControls() {
   const fileRef = useRef(null);
-  const { watchlist, setWatchlist, history, setHistory, notify } = useApp();
+  const {
+    watchlist,
+    setWatchlist,
+    history,
+    setHistory,
+    episodeProgress,
+    setEpisodeProgress,
+    notify,
+  } = useApp();
 
   const exportBackup = () => {
     try {
       const payload = {
         app: "soraix",
-        version: 1,
+        version: 2,
         exportedAt: new Date().toISOString(),
         watchlist: Array.isArray(watchlist) ? watchlist : [],
         history: Array.isArray(history) ? history : [],
+        episodeProgress: episodeProgress && typeof episodeProgress === "object" ? episodeProgress : {},
         readingLibrary: readStore("reading-library", []),
         readingHistory: readStore("reading-history", []),
         audioVersion: readStore("audio-version", "sub"),
@@ -76,6 +86,10 @@ export default function BackupControls() {
           mergeByKey(cleanHistory, prev, (h) => h?.id, 100)
             .sort((a, b) => (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0)),
         );
+      }
+
+      if (parsed.episodeProgress && typeof parsed.episodeProgress === "object" && !Array.isArray(parsed.episodeProgress)) {
+        setEpisodeProgress((prev) => mergeEpisodeProgressMaps(prev, parsed.episodeProgress));
       }
 
       if (Array.isArray(parsed.readingLibrary)) {

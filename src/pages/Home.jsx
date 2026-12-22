@@ -38,8 +38,9 @@ import {
   NetworkState,
   Freshness,
 } from "../services/live";
+import { formatTimestamp, getAnimeProgressSummary } from "../watchProgress";
 export function ContinueWatching() {
-  const { history, setHistory, title } = useApp();
+  const { history, setHistory, episodeProgress, title } = useApp();
   useSavedTitles(history.slice(0, 4).map((h) => h.id));
   const entries = history.filter((h) => getAnimeDetails(h.id)).slice(0, 4);
   if (!entries.length) return null;
@@ -57,9 +58,25 @@ export function ContinueWatching() {
       <div className="continue-grid">
         {entries.map((h) => {
           const a = getAnimeDetails(h.id);
+          const summary = getAnimeProgressSummary({
+            episodeProgress,
+            historyEntry: h,
+            animeId: h.id,
+            totalEpisodes: a.totalEpisodes || a.playableEpisodes || 0,
+          });
+          const href =
+            summary.lastStatus === "watching" && summary.lastPosition > 0
+              ? `/watch/${a.slug}?ep=${summary.lastEpisode}&t=${Math.floor(summary.lastPosition)}`
+              : `/watch/${a.slug}`;
+          const metaLabel =
+            summary.lastStatus === "watched"
+              ? summary.hasNext
+                ? `EP ${summary.lastEpisode} watched · Up next EP ${summary.resumeEpisode}`
+                : `EP ${summary.lastEpisode} watched`
+              : `EP ${h.episode} · Resume at ${formatTimestamp(h.position)}`;
           return (
             <article className="continue-card" key={h.id}>
-              <Link to={`/watch/${a.slug}?ep=${h.episode}`}>
+              <Link to={href}>
                 <img
                   src={artworkUrl(a.banner || a.poster, 460)}
                   width="460"
@@ -79,16 +96,12 @@ export function ContinueWatching() {
                 </span>
                 <div className="continue-copy">
                   <strong>{title(a)}</strong>
-                  <small>
-                    Episode {h.episode} ·{" "}
-                    {Math.max(0, Math.ceil((h.duration - h.position) / 60))} min
-                    left
-                  </small>
+                  <small>{metaLabel}</small>
                 </div>
                 <div className="progress">
                   <i
                     style={{
-                      width: `${h.duration ? Math.min(100, (h.position / h.duration) * 100) : 0}%`,
+                      width: `${summary.percent}%`,
                     }}
                   />
                 </div>

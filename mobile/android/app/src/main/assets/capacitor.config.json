@@ -1,0 +1,22 @@
+{
+	"appId": "app.soraix.preview",
+	"appName": "SoraiX",
+	"webDir": "www",
+	"server": {
+		"url": "https://soraix.vercel.app",
+		"cleartext": false,
+		"errorPath": "offline.html"
+	},
+	"android": {
+		"allowMixedContent": false,
+		"backgroundColor": "#050B18",
+		"webContentsDebuggingEnabled": false
+	},
+	"plugins": {
+		"SystemBars": {
+			"hidden": true,
+			"style": "DARK",
+			"insetsHandling": "disable"
+		}
+	}
+}

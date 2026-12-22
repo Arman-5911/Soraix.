@@ -29,6 +29,7 @@ import { useApp } from "./store";
 import { ModeSwitcher, useUniverse, modeBrand } from "./contentMode";
 import { anime, getTrendingAnime, getPopularAnime } from "./services/catalog";
 import { request, useResource, NetworkState } from "./services/live";
+import { getAnimeProgressSummary } from "./watchProgress";
 export const IconButton = ({ label, children, ...props }) => (
   <button className="icon-button" aria-label={label} title={label} {...props}>
     {children}
@@ -78,7 +79,14 @@ export function Badges({ a }) {
   );
 }
 export const AnimeCard = React.memo(function AnimeCard({ a, rank }) {
-  const { title, watchlist, toggleWatchlist } = useApp();
+  const { title, watchlist, toggleWatchlist, history, episodeProgress } = useApp();
+  const historyEntry = history.find((h) => String(h.id) === String(a.id)) || null;
+  const progress = getAnimeProgressSummary({
+    episodeProgress,
+    historyEntry,
+    animeId: a.id,
+    totalEpisodes: a.totalEpisodes || a.playableEpisodes || 0,
+  });
   return (
     <article className={"anime-card " + (rank ? "ranked" : "")}>
       <div className="poster-wrap">
@@ -130,7 +138,15 @@ export const AnimeCard = React.memo(function AnimeCard({ a, rank }) {
         <small>{a.genres.slice(0, 3).join(" · ")}</small>
         <Link className="button primary small" to={"/watch/" + a.slug}>
           <Play size={14} />{" "}
-          {a.playableEpisodes ? "Watch now" : "Check availability"}
+          {progress.hasProgress
+            ? progress.lastStatus === "watching"
+              ? `Continue EP ${progress.lastEpisode}`
+              : progress.hasNext
+                ? `Watch EP ${progress.resumeEpisode}`
+                : "Watch again"
+            : a.playableEpisodes
+              ? "Watch now"
+              : "Check availability"}
         </Link>
       </div>
     </article>
